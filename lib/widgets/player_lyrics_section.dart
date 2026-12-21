@@ -35,6 +35,7 @@ class PlayerLyricsSection extends ConsumerWidget {
     required this.isActive,
     this.animateWords = true,
     this.options,
+    this.vocals,
     this.onShareLyrics,
   });
 
@@ -44,6 +45,9 @@ class PlayerLyricsSection extends ConsumerWidget {
   final bool isActive;
   final bool animateWords;
   final Widget? options;
+
+  /// Vocal separation, at the other bottom corner from [options].
+  final Widget? vocals;
 
   /// Long-pressing lyrics opens sharing, preselecting a timed line.
   final ValueChanged<LyricLine?>? onShareLyrics;
@@ -272,6 +276,12 @@ class PlayerLyricsSection extends ConsumerWidget {
               bottom: 8,
               child: options!,
             ),
+          if (vocals != null)
+            PositionedDirectional(
+              start: context.isMornye ? mornyeLyricsContentInset : 24,
+              bottom: 8,
+              child: vocals!,
+            ),
         ],
       );
     }
@@ -279,7 +289,12 @@ class PlayerLyricsSection extends ConsumerWidget {
       // Leaves room for the options button over the end of the text.
       slivers: [
         SliverPadding(
-          padding: EdgeInsets.fromLTRB(24, 16, 24, options == null ? 32 : 80),
+          padding: EdgeInsets.fromLTRB(
+            24,
+            16,
+            24,
+            options == null && vocals == null ? 32 : 80,
+          ),
           sliver: SliverMainAxisGroup(
             slivers: [
               LyricsTextScale(child: _plainLyrics(context, visibility, lyrics)),
@@ -290,16 +305,23 @@ class PlayerLyricsSection extends ConsumerWidget {
         ),
       ],
     );
-    if (options == null) return plain;
+    if (options == null && vocals == null) return plain;
     return Stack(
       fit: StackFit.expand,
       children: [
         plain,
-        PositionedDirectional(
-          end: context.isMornye ? mornyeLyricsContentInset : 24,
-          bottom: 8,
-          child: options!,
-        ),
+        if (options != null)
+          PositionedDirectional(
+            end: context.isMornye ? mornyeLyricsContentInset : 24,
+            bottom: 8,
+            child: options!,
+          ),
+        if (vocals != null)
+          PositionedDirectional(
+            start: context.isMornye ? mornyeLyricsContentInset : 24,
+            bottom: 8,
+            child: vocals!,
+          ),
       ],
     );
   }

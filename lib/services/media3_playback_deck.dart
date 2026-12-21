@@ -793,6 +793,9 @@ class Media3EngineDeck extends SwitchingPlaybackDeck {
   @override
   String get switchName => 'media3 engine';
 
+  /// A change applies as the next source loads: a SAF song's descriptor
+  /// lease is closed by then, so the music player reloads the song itself
+  /// when vocal separation changes.
   @override
   bool get reloadsOnChange => false;
 
@@ -800,14 +803,22 @@ class Media3EngineDeck extends SwitchingPlaybackDeck {
   bool get routesEachSource => true;
 
   @override
-  bool wantsAlternate(DeckSource? source) =>
-      (playbackMedia3Engine.value ||
-          (source != null &&
-              ((_softwareDecoderSources[source] ?? false) ||
-                  StreamRelay.isLiveAddress(source.location)))) &&
-      Media3PlaybackDeck.isAvailable &&
-      !(source?.needsNativeOutput ?? false) &&
-      (source == null || media3CanFetch(source.location));
+  bool wantsAlternate(DeckSource? source) {
+    final playable =
+        Media3PlaybackDeck.isAvailable &&
+        !(source?.needsNativeOutput ?? false) &&
+        (source == null || media3CanFetch(source.location));
+    if (source != null) {
+      playbackVocalSeparationBypassed.value =
+          playbackVocalSeparation.value && !playable;
+    }
+    return (playbackMedia3Engine.value ||
+            playbackVocalSeparation.value ||
+            (source != null &&
+                ((_softwareDecoderSources[source] ?? false) ||
+                    StreamRelay.isLiveAddress(source.location)))) &&
+        playable;
+  }
 
   /// Only media3 queues. A song it may not fetch is left to the ordinary
   /// handoff, which opens it on audioplayers.

@@ -37,6 +37,7 @@ import 'package:mornye/widgets/app_icon.dart';
 import 'package:mornye/widgets/app_icon_button.dart';
 import 'package:mornye/widgets/expressive_icon_button.dart';
 import 'package:mornye/widgets/audio_output_button.dart';
+import 'package:mornye/widgets/vocal_separation_button.dart';
 import 'package:mornye/widgets/desktop/desktop_commands.dart'
     show DesktopCommand, desktopTooltip;
 import 'package:mornye/widgets/desktop/desktop_inspector.dart';
@@ -80,6 +81,7 @@ import 'package:mornye/providers/player_motion_artwork_provider.dart';
 import 'package:mornye/services/app_status_bar.dart';
 import 'package:mornye/services/motion_artwork_store.dart';
 import 'package:mornye/services/playback_deck.dart' show playbackTempoSupport;
+import 'package:mornye/services/vocal_separation.dart';
 
 export 'package:mornye/routes/now_playing_route.dart';
 
@@ -876,6 +878,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                             showOptions: showOptions,
                           ),
                           lyricsOptions: _lyricsOptionsButton(colorScheme),
+                          lyricsVocals: _lyricsVocalsButton(colorScheme),
                           onPageChanged: _setMornyePage,
                           onTrackNavigation: (context, item) {
                             // The menu may lead to another page, which
@@ -1597,6 +1600,12 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     options: showOptions && isActive && !_landscape
         ? _autoHidingLyricsControls(_lyricsOptionsButton(colorScheme))
         : null,
+    vocals: showOptions && isActive && !_landscape
+        ? switch (_lyricsVocalsButton(colorScheme)) {
+            final button? => _autoHidingLyricsControls(button),
+            null => null,
+          }
+        : null,
     onShareLyrics: _shareLyrics,
   );
 
@@ -1684,6 +1693,20 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       onTimeout: () => _trackMetadata.removeListener(listener),
     );
   }
+
+  /// Vocal separation, across from the lyrics options; null off Android.
+  Widget? _lyricsVocalsButton(ColorScheme colorScheme) =>
+      VocalSeparation.available
+      ? VocalSeparationButton(
+          colorScheme: colorScheme,
+          onSheetChanged: (open) {
+            if (!mounted) return;
+            setState(() => _audioOutputOpen = open);
+            _scheduleLyricsControlsHide();
+            if (!open) _coverControls.restart();
+          },
+        )
+      : null;
 
   Widget _lyricsOptionsButton(ColorScheme colorScheme) => LyricsOptionsButton(
     metadata: _trackMetadata,

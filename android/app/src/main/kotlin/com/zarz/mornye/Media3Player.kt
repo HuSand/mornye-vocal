@@ -62,15 +62,20 @@ internal fun media3AudioRenderers(
     context: Context,
     parametric: ParametricEqualizerDsp,
     clock: Media3PositionClock,
+    readAhead: VocalReadAhead,
     skipSilence: () -> Boolean,
 ) = RenderersFactory { handler, _, audioListener, _, _ ->
-    fun sink() = ParametricEqualizerSink(
-        DefaultAudioSink.Builder(context)
-            .setEnableFloatOutput(true)
-            .setEnableAudioOutputPlaybackParameters(true)
-            .setAudioTrackBufferSizeProvider(cappedSpeedBufferSize)
-            .build(),
-        parametric,
+    // Vocal separation first, so the equalizer shapes the mix that is heard.
+    fun sink() = VocalSeparationSink(
+        ParametricEqualizerSink(
+            DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(true)
+                .setEnableAudioOutputPlaybackParameters(true)
+                .setAudioTrackBufferSizeProvider(cappedSpeedBufferSize)
+                .build(),
+            parametric,
+        ),
+        readAhead,
     )
     val softwareSink = object : ForwardingAudioSink(sink()) {
         override fun getFormatSupport(format: Format): Int {
@@ -271,14 +276,19 @@ internal class Media3Player(
     private var positionSetAtMs = 0L
 
     init {
-        exo = ExoPlayer.Builder(appContext, media3AudioRenderers(appContext, parametric, positionClock) { skipSilence })
+        val readAhead = VocalReadAhead()
+        val renderers = media3AudioRenderers(appContext, parametric, positionClock, readAhead) { skipSilence }
+        exo = ExoPlayer.Builder(appContext, renderers)
             .setLooper(looper)
+            .setLoadControl(VocalLoadControl(readAhead))
             // The app owns focus (audio_session) and becoming-noisy handling.
             .setAudioAttributes(media3AudioAttributes(spatialAudio), false)
             .setHandleAudioBecomingNoisy(false)
             // Off until Dart sends `setSkipSilence`.
             .setSkipSilenceEnabled(false)
             .setWakeMode(C.WAKE_MODE_NONE)
+            // Vocal separation may hold playback longer than media3's 10 seconds.
+            .setStuckPlayingDetectionTimeoutMs(VocalStream.PLAYER_STUCK_MS)
             .build()
         exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
             .setAudioOffloadPreferences(

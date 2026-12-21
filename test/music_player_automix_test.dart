@@ -1448,6 +1448,16 @@ void main() {
     },
   );
 
+  test('vocal separation mixes without an effect deck', () async {
+    setAutoMixOptions(const AutoMixOptions(effect: AutoMixEffect.echo));
+    playbackVocalSeparation.value = true;
+    addTearDown(() => playbackVocalSeparation.value = false);
+    await startMix();
+    expect(effectRenderer.tails, isEmpty);
+    expect(native.sources.values, isNot(contains(endsWith('/tail.wav'))));
+    expect(autoMixStatus.value, AutoMixStatus.crossfading);
+  });
+
   test('an effect deck that never sounds falls back without a drop', () async {
     setAutoMixOptions(const AutoMixOptions(effect: AutoMixEffect.echo));
     await prepare();

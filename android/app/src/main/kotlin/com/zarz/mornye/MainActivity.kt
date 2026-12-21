@@ -566,6 +566,7 @@ class MainActivity: FlutterFragmentActivity() {
         val messenger = flutterEngine.dartExecutor.binaryMessenger
         registerConcertCalendarChannel(messenger)
         registerAudioOutputChannel(messenger)
+        VocalSeparationChannel.register(messenger, this)
         registerSystemBarsChannel(messenger)
         registerSurfaceChannel(flutterEngine)
 

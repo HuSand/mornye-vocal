@@ -73,3 +73,6 @@
 # The Media3 FFmpeg JNI registers these classes and looks up growOutputBuffer.
 -keep,includedescriptorclasses class androidx.media3.decoder.ffmpeg.FfmpegAudioDecoder { *; }
 -keep class androidx.media3.decoder.ffmpeg.FfmpegLibrary { *; }
+
+# ONNX Runtime (vocal separation) binds its Java classes from JNI by name.
+-keep class ai.onnxruntime.** { *; }

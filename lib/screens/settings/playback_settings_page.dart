@@ -26,6 +26,7 @@ import 'package:mornye/services/song_analysis.dart';
 import 'package:mornye/services/spatial_audio.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/track_artwork_folder.dart';
+import 'package:mornye/services/vocal_separation.dart';
 import 'package:mornye/utils/desktop_folders.dart';
 import 'package:mornye/widgets/app_snack_bar.dart';
 import 'package:mornye/services/suggestion_outcomes.dart';
@@ -60,6 +61,7 @@ import 'package:mornye/widgets/autoplay_randomness_slider.dart';
 import 'package:mornye/widgets/music_haptics_settings.dart';
 import 'package:mornye/widgets/playback_normalization_settings.dart';
 import 'package:mornye/widgets/playback_tempo_sheet.dart';
+import 'package:mornye/widgets/vocal_separation_button.dart';
 
 /// Shows the Android audio output section on any host, for tests.
 @visibleForTesting
@@ -379,6 +381,14 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
                       context.l10n.playbackTempoDescription,
                   onTap: () => showPlaybackTempoSheet(context),
                 ),
+                if (VocalSeparation.available)
+                  SettingsItem(
+                    icon: Icons.mic_external_on,
+                    title: context.l10n.vocalSeparationTitle,
+                    titleTrailing: const BetaBadge(),
+                    subtitle: context.l10n.vocalSeparationDescription,
+                    onTap: () => showVocalSeparationSheet(context),
+                  ),
                 SettingsSwitchItem(
                   icon: Icons.graphic_eq,
                   title: context.l10n.libraryPlaybackNormalization,

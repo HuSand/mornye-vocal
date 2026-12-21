@@ -15890,5 +15890,282 @@
   "linkPairRequestCancelled": "The request was cancelled.",
   "@linkPairRequestCancelled": {
     "description": "Mornye Link pairing: the pairing request was stopped on this phone before the other device answered"
+  },
+  "vocalSeparationDescription": "Lower or isolate the vocals of the song playing, separated on this device",
+  "@vocalSeparationDescription": {
+    "description": "Subtitle of the vocal separation entry in Playback settings"
+  },
+  "vocalSeparationActive": "Separating now on the {processor}",
+  "@vocalSeparationActive": {
+    "description": "Status in the vocal separation sheet while the playing song is being separated",
+    "placeholders": {
+      "processor": {
+        "type": "String",
+        "example": "GPU"
+      }
+    }
+  },
+  "vocalSeparationStarting": "Separating the next few seconds. The song holds where it is and continues once they are ready.",
+  "@vocalSeparationStarting": {
+    "description": "Status in the vocal separation sheet after a mix is picked, before separated audio plays"
+  },
+  "vocalSeparationTitle": "Vocal separation",
+  "@vocalSeparationTitle": {
+    "description": "Title of the Now Playing sheet that removes or isolates vocals on the device"
+  },
+  "vocalSeparationTooltip": "Vocal separation",
+  "@vocalSeparationTooltip": {
+    "description": "Tooltip of the Now Playing button that opens the vocal separation sheet"
+  },
+  "vocalSeparationSetup": "Download the separation model once: 60 MB, and 30 MB more on phones that need the lighter one. Separation then runs on this phone, offline.",
+  "@vocalSeparationSetup": {
+    "description": "Vocal separation sheet before the model is downloaded"
+  },
+  "vocalSeparationPrepare": "Prepare model",
+  "@vocalSeparationPrepare": {
+    "description": "Button that downloads and prepares the vocal separation model"
+  },
+  "vocalSeparationPreparing": "Preparing the model. The first time can take a few minutes while it is fitted to this phone, so keep the app open.",
+  "@vocalSeparationPreparing": {
+    "description": "Vocal separation sheet while the model is being prepared"
+  },
+  "vocalSeparationDownloading": "Downloading the model… {percent}%",
+  "@vocalSeparationDownloading": {
+    "description": "Vocal separation model download progress",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "vocalSeparationFailed": "The model could not be prepared. Check the connection and try again.",
+  "@vocalSeparationFailed": {
+    "description": "Vocal separation sheet after preparing the model failed"
+  },
+  "vocalSeparationRetry": "Try again",
+  "@vocalSeparationRetry": {
+    "description": "Button that retries preparing the vocal separation model"
+  },
+  "vocalSeparationOriginal": "Original mix",
+  "@vocalSeparationOriginal": {
+    "description": "Vocal separation slider at its centre: the song plays unchanged"
+  },
+  "vocalSeparationLessVocals": "Vocals reduced by {percent}%",
+  "@vocalSeparationLessVocals": {
+    "description": "Vocal separation slider moved towards karaoke",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "vocalSeparationLessBacking": "Accompaniment reduced by {percent}%",
+  "@vocalSeparationLessBacking": {
+    "description": "Vocal separation slider moved towards vocals only",
+    "placeholders": {
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "vocalSeparationKaraoke": "Karaoke",
+  "@vocalSeparationKaraoke": {
+    "description": "Left end of the vocal separation slider: vocals removed"
+  },
+  "vocalSeparationVocalsOnly": "Vocals",
+  "@vocalSeparationVocalsOnly": {
+    "description": "Right end of the vocal separation slider: accompaniment removed"
+  },
+  "vocalSeparationReset": "Original",
+  "@vocalSeparationReset": {
+    "description": "Button that returns the vocal separation slider to the original mix"
+  },
+  "vocalSeparationDelay": "The audio is separated a few seconds ahead, so a change is heard shortly after you make it.",
+  "@vocalSeparationDelay": {
+    "description": "Note under the vocal separation slider"
+  },
+  "vocalSeparationUnsupported": "This song plays unchanged. Separation needs mono or stereo PCM; Dolby, multichannel and bit-perfect output are not separated.",
+  "@vocalSeparationUnsupported": {
+    "description": "Vocal separation sheet when the playing song's audio cannot be separated"
+  },
+  "vocalTuningTitle": "Fit to this phone",
+  "@vocalTuningTitle": {
+    "description": "Expandable section in the vocal separation sheet with settings that trade quality for speed"
+  },
+  "vocalTuningAutomatic": "Automatic",
+  "@vocalTuningAutomatic": {
+    "description": "Subtitle of the vocal separation tuning section while the app picks the model and processor"
+  },
+  "vocalTuningCustom": "Chosen by you",
+  "@vocalTuningCustom": {
+    "description": "Subtitle of the vocal separation tuning section when the user picked the model or processor"
+  },
+  "vocalTuningLoad": "{model} on the {processor}, busy {percent}% of the playing time",
+  "@vocalTuningLoad": {
+    "description": "Vocal separation: the model in use, where it runs and how much of the song time it needs",
+    "placeholders": {
+      "model": {
+        "type": "String",
+        "example": "Full model"
+      },
+      "processor": {
+        "type": "String",
+        "example": "NPU"
+      },
+      "percent": {
+        "type": "int"
+      }
+    }
+  },
+  "vocalTuningModelQuality": "Full model",
+  "@vocalTuningModelQuality": {
+    "description": "Vocal separation: the better sounding model is in use; used in vocalTuningLoad"
+  },
+  "vocalTuningModelLight": "Light model",
+  "@vocalTuningModelLight": {
+    "description": "Vocal separation: the smaller, faster model is in use; used in vocalTuningLoad"
+  },
+  "vocalTuningTooSlow": "This phone separates slower than the song plays, so the song will sometimes pause or play unchanged. Try the 30 MB model or another processor.",
+  "@vocalTuningTooSlow": {
+    "description": "Shown when vocal separation takes longer than the song itself"
+  },
+  "vocalTuningAdjusting": "Fitting the model to this phone. This can take a few minutes, and the song may pause.",
+  "@vocalTuningAdjusting": {
+    "description": "Vocal separation: the phone is being timed again or the model replaced"
+  },
+  "vocalTuningMaxLoad": "Load limit",
+  "@vocalTuningMaxLoad": {
+    "description": "Slider: the largest share of the playing time separation may take"
+  },
+  "vocalTuningMaxLoadHint": "The best sounding model below this limit is used. Lower runs cooler and smoother; higher favours quality.",
+  "@vocalTuningMaxLoadHint": {
+    "description": "Hint under the load limit slider"
+  },
+  "vocalTuningOverlap": "Blend between parts",
+  "@vocalTuningOverlap": {
+    "description": "Slider: how long two separated parts of the song fade into each other"
+  },
+  "vocalTuningOverlapHint": "Longer hides the joins better; shorter is less work.",
+  "@vocalTuningOverlapHint": {
+    "description": "Hint under the blend slider"
+  },
+  "vocalTuningAhead": "Prepare ahead",
+  "@vocalTuningAhead": {
+    "description": "Slider: how much of the song is separated before playback starts"
+  },
+  "vocalTuningAheadHint": "More takes longer to start but pauses less often.",
+  "@vocalTuningAheadHint": {
+    "description": "Hint under the prepare ahead slider"
+  },
+  "vocalTuningCores": "CPU cores",
+  "@vocalTuningCores": {
+    "description": "Slider: how many CPU cores the vocal separation model uses"
+  },
+  "vocalTuningCoresHint": "Used only while the model runs on the CPU. More is not always faster.",
+  "@vocalTuningCoresHint": {
+    "description": "Hint under the CPU cores slider"
+  },
+  "vocalTuningCoresAuto": "Automatic",
+  "@vocalTuningCoresAuto": {
+    "description": "Value of the CPU cores slider when the app picks the number"
+  },
+  "vocalTuningCleanup": "Remove leftovers",
+  "@vocalTuningCleanup": {
+    "description": "Slider: how hard the quiet remains of the removed part (vocals in karaoke, instruments in vocals only) are taken out"
+  },
+  "vocalTuningCleanupHint": "Raise it when the removed part is still faintly heard; lower it when the rest sounds thin. Heard within a few seconds.",
+  "@vocalTuningCleanupHint": {
+    "description": "Hint under the remove leftovers slider"
+  },
+  "vocalTuningOriginalHint": "Heard in Karaoke and Vocals, not in the original mix.",
+  "@vocalTuningOriginalHint": {
+    "description": "Hint under the remove leftovers slider while the song plays unchanged"
+  },
+  "vocalTuningAuto": "Auto",
+  "@vocalTuningAuto": {
+    "description": "Choice of the vocal separation model and processor rows: the app picks; keep it very short"
+  },
+  "vocalTuningModel": "Model",
+  "@vocalTuningModel": {
+    "description": "Title of the vocal separation model choice"
+  },
+  "vocalTuningModelHint": "60 MB sounds better; 30 MB is faster. It downloads the first time you pick it.",
+  "@vocalTuningModelHint": {
+    "description": "Hint under the vocal separation model choice"
+  },
+  "vocalTuningModelSize": "{megabytes} MB",
+  "@vocalTuningModelSize": {
+    "description": "A vocal separation model, named by its download size",
+    "placeholders": {
+      "megabytes": {
+        "type": "int"
+      }
+    }
+  },
+  "vocalTuningProcessor": "Processor",
+  "@vocalTuningProcessor": {
+    "description": "Title of the choice of processor (NPU, GPU or CPU) for vocal separation"
+  },
+  "vocalTuningProcessorHint": "The NPU is the fastest and coolest where a phone has one. The GPU also draws the screen, so lyrics may stutter.",
+  "@vocalTuningProcessorHint": {
+    "description": "Hint under the vocal separation processor choice"
+  },
+  "vocalTuningProcessorFellBack": "The {chosen} cannot run this model here, so it runs on the {used}.",
+  "@vocalTuningProcessorFellBack": {
+    "description": "Shown under the processor choice when the chosen one does not work for the model",
+    "placeholders": {
+      "chosen": {
+        "type": "String",
+        "example": "GPU"
+      },
+      "used": {
+        "type": "String",
+        "example": "CPU"
+      }
+    }
+  },
+  "vocalTuningTimes": "Tested for {seconds} s of song: {times}",
+  "@vocalTuningTimes": {
+    "description": "How long each processor took to separate one part of a song",
+    "placeholders": {
+      "seconds": {
+        "type": "String",
+        "example": "4.9"
+      },
+      "times": {
+        "type": "String",
+        "example": "NPU 0.2 s, GPU 1.9 s, CPU 8.3 s"
+      }
+    }
+  },
+  "vocalTuningTimeFailed": "{processor} not usable",
+  "@vocalTuningTimeFailed": {
+    "description": "Part of vocalTuningTimes for a processor that failed the test",
+    "placeholders": {
+      "processor": {
+        "type": "String",
+        "example": "GPU"
+      }
+    }
+  },
+  "vocalTuningMeasured": "Test done. The settings below now fit this phone.",
+  "@vocalTuningMeasured": {
+    "description": "Shown after Test phone again finished"
+  },
+  "vocalTuningHold": "Wait for late vocals",
+  "@vocalTuningHold": {
+    "description": "Switch: pause playback when separation falls behind"
+  },
+  "vocalTuningHoldHint": "On, the song pauses until the part is ready. Off, it plays on and the vocals may be heard.",
+  "@vocalTuningHoldHint": {
+    "description": "Hint under the wait for late vocals switch"
+  },
+  "vocalTuningMeasure": "Test phone again",
+  "@vocalTuningMeasure": {
+    "description": "Button: test every processor of the phone again and set the vocal separation settings to what fits"
+  },
+  "vocalTuningReset": "Reset",
+  "@vocalTuningReset": {
+    "description": "Button: return every vocal separation tuning setting to its default"
   }
 }

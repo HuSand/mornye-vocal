@@ -27,6 +27,7 @@ class MornyeLandscapePlayer extends StatefulWidget {
     required this.isPlaying,
     required this.onPageChanged,
     this.lyricsOptions,
+    this.lyricsVocals,
     this.controlsHeldOpen = false,
     this.autoHideLyricsControls = true,
     this.autoHideLyricsControlsWithAccessibility = false,
@@ -51,6 +52,9 @@ class MornyeLandscapePlayer extends StatefulWidget {
   final bool autoHideLyricsControlsWithAccessibility;
   final ValueChanged<int> onPageChanged;
   final Widget? lyricsOptions;
+
+  /// Vocal separation, across from [lyricsOptions].
+  final Widget? lyricsVocals;
 
   @override
   State<MornyeLandscapePlayer> createState() => _MornyeLandscapePlayerState();
@@ -269,6 +273,24 @@ class _MornyeLandscapePlayerState extends State<MornyeLandscapePlayer> {
                                                       curve: _actionsFade.curve,
                                                       child:
                                                           widget.lyricsOptions!,
+                                                    ),
+                                                  ),
+                                                ),
+                                              if (widget.lyricsVocals != null)
+                                                PositionedDirectional(
+                                                  start: 20,
+                                                  bottom: 52,
+                                                  child: IgnorePointer(
+                                                    ignoring: !_actionsVisible,
+                                                    child: AnimatedOpacity(
+                                                      opacity: _actionsVisible
+                                                          ? 1
+                                                          : 0,
+                                                      duration:
+                                                          _actionsFade.duration,
+                                                      curve: _actionsFade.curve,
+                                                      child:
+                                                          widget.lyricsVocals!,
                                                     ),
                                                   ),
                                                 ),

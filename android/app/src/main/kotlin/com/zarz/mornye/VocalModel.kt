@@ -57,6 +57,12 @@ internal class VocalModel(
     private val outputBuffer = tensorBuffer(kind)
     private val input = OnnxTensor.createTensor(environment, inputBuffer, tensorShape(kind))
     private val output = OnnxTensor.createTensor(environment, outputBuffer, tensorShape(kind))
+
+    // The same buffers with the last two axes swapped, for [VocalBackend.swapsAxes]. Made
+    // here, while the buffers are still at their start: a tensor wraps what remains of them.
+    private val swappedInput = OnnxTensor.createTensor(environment, inputBuffer, tensorShape(kind, swapped = true))
+    private val swappedOutput = OnnxTensor.createTensor(environment, outputBuffer, tensorShape(kind, swapped = true))
+    private val swapped by lazy { FloatArray(spectrum.tensorSize) }
     private var closed = false
 
     @Volatile var backend = backend
@@ -116,11 +122,24 @@ internal class VocalModel(
 
     /** Runs [session] on [tensor] in place, rejecting NaN and infinity. */
     private fun run(session: OrtSession, tensor: FloatArray) {
+        val swap = backend.swapsAxes
         inputBuffer.rewind()
-        inputBuffer.put(tensor)
-        session.run(mapOf(session.inputNames.single() to input), mapOf(session.outputNames.single() to output)).close()
+        if (swap) {
+            swapLastAxes(tensor, swapped, 4, kind.bins, VocalSpectrum.TIME_STEPS)
+            inputBuffer.put(swapped)
+        } else {
+            inputBuffer.put(tensor)
+        }
+        val inTensor = if (swap) swappedInput else input
+        val outTensor = if (swap) swappedOutput else output
+        session.run(mapOf(session.inputNames.single() to inTensor), mapOf(session.outputNames.single() to outTensor)).close()
         outputBuffer.rewind()
-        outputBuffer.get(tensor)
+        if (swap) {
+            outputBuffer.get(swapped)
+            swapLastAxes(swapped, tensor, 4, VocalSpectrum.TIME_STEPS, kind.bins)
+        } else {
+            outputBuffer.get(tensor)
+        }
         for (value in tensor) if (!value.isFinite()) throw IOException("The vocal model returned a non-finite value")
     }
 
@@ -130,6 +149,8 @@ internal class VocalModel(
         closed = true
         input.close()
         output.close()
+        swappedInput.close()
+        swappedOutput.close()
         session.closeQuietly()
     }
 
@@ -303,6 +324,8 @@ internal class VocalModelStore(private val context: Context) {
             try {
                 download(kind, url, temporary, progress)
                 if (!temporary.renameTo(model)) throw IOException("Could not install the vocal model")
+                val name = kind.fileName.removeSuffix(".onnx")
+                directory.listFiles { other -> other.name.startsWith("$name.enn") }?.forEach { it.delete() }
                 verified += kind
                 return
             } catch (error: InterruptedIOException) {
@@ -359,22 +382,32 @@ internal class VocalModelStore(private val context: Context) {
         val candidate = FloatArray(probe.size)
         val inBuffer = tensorBuffer(kind)
         val outBuffer = tensorBuffer(kind)
+        val swappedProbe = FloatArray(probe.size).also { swapLastAxes(probe, it, 4, kind.bins, VocalSpectrum.TIME_STEPS) }
+        val swappedOut = FloatArray(probe.size)
         OnnxTensor.createTensor(environment, inBuffer, tensorShape(kind)).use { inTensor ->
             OnnxTensor.createTensor(environment, outBuffer, tensorShape(kind)).use { outTensor ->
+            OnnxTensor.createTensor(environment, inBuffer, tensorShape(kind, swapped = true)).use { swappedInTensor ->
+            OnnxTensor.createTensor(environment, outBuffer, tensorShape(kind, swapped = true)).use { swappedOutTensor ->
                 fun time(backend: VocalBackend, into: FloatArray, runs: Int): Long =
                     openSession(kind, backend, threads).use { session ->
-                        val inputs = mapOf(session.inputNames.single() to inTensor)
-                        val outputs = mapOf(session.outputNames.single() to outTensor)
+                        val swap = backend.swapsAxes
+                        val inputs = mapOf(session.inputNames.single() to if (swap) swappedInTensor else inTensor)
+                        val outputs = mapOf(session.outputNames.single() to if (swap) swappedOutTensor else outTensor)
                         var best = Long.MAX_VALUE
                         repeat(runs) {
                             inBuffer.rewind()
-                            inBuffer.put(probe)
+                            inBuffer.put(if (swap) swappedProbe else probe)
                             val start = SystemClock.elapsedRealtime()
                             session.run(inputs, outputs).close()
                             best = minOf(best, SystemClock.elapsedRealtime() - start)
                         }
                         outBuffer.rewind()
-                        outBuffer.get(into)
+                        if (swap) {
+                            outBuffer.get(swappedOut)
+                            swapLastAxes(swappedOut, into, 4, VocalSpectrum.TIME_STEPS, kind.bins)
+                        } else {
+                            outBuffer.get(into)
+                        }
                         best
                     }
 
@@ -417,6 +450,8 @@ internal class VocalModelStore(private val context: Context) {
                     keep(kind, backend, threads, wall)
                 }
             }
+            }
+            }
         }
     }
 
@@ -451,6 +486,23 @@ internal class VocalModelStore(private val context: Context) {
 
     private fun compiled(kind: VocalModelKind) = compiledFile(kind).isFile && compiledMark(kind).isFile
 
+    /** [kind] rewritten for Samsung's NPU ([VocalEnnModel]), made the first time and kept beside the model. */
+    private fun ennModel(kind: VocalModelKind, model: File): File {
+        val name = kind.fileName.removeSuffix(".onnx")
+        val file = File(directory, "$name.enn${VocalEnnModel.VERSION}.onnx")
+        if (file.isFile) return file
+        directory.listFiles { other -> other.name.startsWith("$name.enn") }?.forEach { it.delete() }
+        val start = SystemClock.elapsedRealtime()
+        val done = try {
+            VocalEnnModel.rewrite(model, file)
+        } catch (error: OutOfMemoryError) {
+            throw IOException("Not enough memory to rewrite the vocal model ${kind.id}", error)
+        }
+        if (!done) throw IOException("The vocal model ${kind.id} does not fit the NNAPI NPU")
+        Log.i(TAG, "Rewrote the vocal model ${kind.id} for the NNAPI NPU in ${SystemClock.elapsedRealtime() - start} ms")
+        return file
+    }
+
     /** Deletes [kind]'s compiled files, those of earlier versions too. */
     private fun deleteCompiled(kind: VocalModelKind) {
         val prefix = kind.fileName.removeSuffix(".onnx") + ".qnn"
@@ -465,6 +517,7 @@ internal class VocalModelStore(private val context: Context) {
      */
     fun openSession(kind: VocalModelKind, backend: VocalBackend, threads: Int): OrtSession {
         val model = File(directory, kind.fileName)
+        if (backend == VocalBackend.NNAPI) return createSession(kind, ennModel(kind, model), backend, threads, emptyMap())
         if (backend != VocalBackend.QNN) return createSession(kind, model, backend, threads, emptyMap())
         val compiled = compiledFile(kind)
         if (compiled(kind)) {
@@ -522,7 +575,10 @@ internal class VocalModelStore(private val context: Context) {
                 }
                 VocalBackend.NNAPI -> {
                     options.setIntraOpNumThreads(2)
-                    options.addNnapi(EnumSet.of(NNAPIFlags.USE_FP16, NNAPIFlags.CPU_DISABLED))
+                    options.setSymbolicDimensionValue("batch_size", 1)
+                    // Samsung's ENN driver (Exynos) refuses the NHWC layout ONNX Runtime
+                    // builds by default; in NCHW it takes the whole model on the NPU.
+                    options.addNnapi(EnumSet.of(NNAPIFlags.USE_FP16, NNAPIFlags.USE_NCHW, NNAPIFlags.CPU_DISABLED))
                 }
                 VocalBackend.QNN -> {
                     options.setIntraOpNumThreads(2)
@@ -540,8 +596,8 @@ internal class VocalModelStore(private val context: Context) {
             }
             val session = environment.createSession(model.absolutePath, options)
             try {
-                checkTensor(kind, session.inputInfo.values.single().info)
-                checkTensor(kind, session.outputInfo.values.single().info)
+                checkTensor(kind, session.inputInfo.values.single().info, backend.swapsAxes)
+                checkTensor(kind, session.outputInfo.values.single().info, backend.swapsAxes)
             } catch (error: Exception) {
                 session.closeQuietly()
                 throw error
@@ -550,10 +606,10 @@ internal class VocalModelStore(private val context: Context) {
         }
     }
 
-    private fun checkTensor(kind: VocalModelKind, info: Any) {
+    private fun checkTensor(kind: VocalModelKind, info: Any, swapped: Boolean) {
         if (info !is TensorInfo || info.type != OnnxJavaType.FLOAT) throw IOException("Unexpected vocal model tensor")
         val shape = info.shape
-        val expected = tensorShape(kind)
+        val expected = tensorShape(kind, swapped)
         if (shape.size != 4 || (1 until 4).any { shape[it] != expected[it] }) {
             throw IOException("Unexpected vocal model shape ${shape.joinToString()}")
         }
@@ -738,7 +794,7 @@ internal class VocalModelStore(private val context: Context) {
         )
 
         /** Raised when the way backends are tried or chosen changes: every phone measures again. */
-        const val POLICY_VERSION = 7
+        const val POLICY_VERSION = 8
 
         /** Raised when the options the NPU model is compiled with change. */
         const val QNN_CONTEXT_VERSION = 6
@@ -759,8 +815,13 @@ internal class VocalModelStore(private val context: Context) {
     }
 }
 
-private fun tensorShape(kind: VocalModelKind) =
-    longArrayOf(1, 4, kind.bins.toLong(), VocalSpectrum.TIME_STEPS.toLong())
+/** The model's tensor: 4 planes of bins x time steps, or time steps x bins when [swapped]. */
+private fun tensorShape(kind: VocalModelKind, swapped: Boolean = false) =
+    if (swapped) longArrayOf(1, 4, VocalSpectrum.TIME_STEPS.toLong(), kind.bins.toLong())
+    else longArrayOf(1, 4, kind.bins.toLong(), VocalSpectrum.TIME_STEPS.toLong())
+
+/** The NNAPI NPU runs [VocalEnnModel]'s rewrite, whose last two axes are swapped. */
+internal val VocalBackend.swapsAxes: Boolean get() = this == VocalBackend.NNAPI
 
 private fun tensorBuffer(kind: VocalModelKind): FloatBuffer =
     ByteBuffer.allocateDirect(4 * kind.bins * VocalSpectrum.TIME_STEPS * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()

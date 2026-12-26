@@ -125,7 +125,7 @@ android {
     externalNativeBuild {
         cmake {
             path = file("src/main/cpp/CMakeLists.txt")
-            version = "4.1.2"
+            version = "4.4.5"
         }
     }
 
@@ -237,7 +237,7 @@ android {
             }
             reset()
             include(*rustAndroidAbis.toTypedArray())
-            isUniversalApk = true // Also generate universal APK
+            isUniversalApk = true
         }
     }
 }
@@ -289,8 +289,10 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.11.1")
     implementation("androidx.documentfile:documentfile:1.1.0")
-    implementation("androidx.activity:activity-ktx:1.13.0")
+    implementation("androidx.activity:activity-ktx:1.13.1")
     implementation("com.google.android.gms:play-services-cast-framework:23.0.0")
+    // Scans the pairing code of Mornye Link without a camera permission.
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // The root build pins every Media3 module, video_player_android's too.
     implementation("androidx.media3:media3-exoplayer:${rootProject.extra["media3Version"]}")
     // On-device vocal separation (VocalModel): ONNX Runtime with the CPU,
@@ -301,7 +303,7 @@ dependencies {
     implementation("com.qualcomm.qti:qnn-runtime:2.53.0")
     // NativeDownloadFinalizer imports FFmpegKit APIs directly. The Flutter
     // plugin owns the runtime AAR; compileOnly avoids packaging it twice here.
-    compileOnly("com.antonkarpenko:ffmpeg-kit-audio:3.0.0")
+    compileOnly("com.antonkarpenko:ffmpeg-kit-audio:3.0.1")
 
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20261213")

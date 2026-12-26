@@ -58,6 +58,14 @@ void main() {
         .setMockMethodCallHandler(_channel, null);
   });
 
+  // The sheet eases to its content's new height, and what is still outside it
+  // takes no tap. Its progress bars never settle, so this pumps a fixed time.
+  Future<void> resize(WidgetTester tester) async {
+    for (var i = 0; i < 10; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+  }
+
   Future<AppLocalizations> open(
     WidgetTester tester, {
     bool mornye = false,
@@ -85,6 +93,7 @@ void main() {
     await tester.tap(find.text('open'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
+    await resize(tester);
     return AppLocalizations.of(
       tester.element(find.byType(VocalSeparationSheet)),
     );
@@ -97,6 +106,7 @@ void main() {
     await tester.tap(finder.hitTestable().first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
+    await resize(tester);
   }
 
   final android = TargetPlatformVariant.only(TargetPlatform.android);

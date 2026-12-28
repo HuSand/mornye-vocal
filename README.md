@@ -1,561 +1,142 @@
-<div align="center">
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo/svg/mornye-lockup-horizontal-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="assets/brand/logo/svg/mornye-lockup-horizontal-light.svg">
-  <img alt="Mornye" src="assets/brand/logo/svg/mornye-lockup-horizontal-light.svg" width="400" height="auto">
-</picture>
-
 <p align="center">
-  <a href="https://trendshift.io/repositories/25971" target="_blank">
-    <img src="https://trendshift.io/api/badge/repositories/25971" alt="Mornye | Trendshift" width="250" height="55">
-  </a>
-  <a href="https://fmhy.net/mobile#android-audio" target="_blank">
-    <img src="assets/readme/featured-on-fmhy.svg" alt="Featured on FMHY" height="55">
-  </a>
-</p>
-
-</div>
-
-<p align="center">
-  <a href="https://github.com/mornyeapp/Mornye/releases/latest">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/readme/badges/badge-release-dark.svg">
-      <img alt="Download the latest release" src="assets/readme/badges/badge-release-light.svg" height="56">
-    </picture>
-  </a>
-  <a href="https://crowdin.com/project/mornye">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/readme/badges/badge-crowdin-dark.svg">
-      <img alt="Help translate on Crowdin" src="assets/readme/badges/badge-crowdin-light.svg" height="56">
-    </picture>
-  </a>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/brand/logo/svg/mornye-lockup-horizontal-dark.svg">
+    <img src="assets/brand/logo/svg/mornye-lockup-horizontal-light.svg" width="400" alt="Mornye">
+  </picture>
 </p>
 
 <p align="center">
-  <a href="https://t.me/mornyeupdates">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/readme/badges/badge-telegram-channel-dark.svg">
-      <img alt="Telegram channel" src="assets/readme/badges/badge-telegram-channel-light.svg" height="56">
-    </picture>
-  </a>
-  <a href="https://t.me/mornyecommunity">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="assets/readme/badges/badge-telegram-community-dark.svg">
-      <img alt="Telegram community" src="assets/readme/badges/badge-telegram-community-light.svg" height="56">
-    </picture>
-  </a>
+  <a href="https://github.com/HuSand/mornye-vocal/actions/workflows/ci.yml"><img src="https://github.com/HuSand/mornye-vocal/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
+  <a href="https://github.com/HuSand/mornye-vocal/actions/workflows/release.yml"><img src="https://github.com/HuSand/mornye-vocal/actions/workflows/release.yml/badge.svg" alt="Release status"></a>
 </p>
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/sections/section-screenshots-dark.svg"><img src="assets/readme/sections/section-screenshots-light.svg" height="32" align="top" alt=""></picture> Screenshots
+<p align="center">
+  <a href="#vocal-separation">Vocal separation</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#development">Development</a> ·
+  <a href="#update-from-the-official-mornye">Updates</a> ·
+  <a href="CHANGELOG.md">Changelog</a>
+</p>
+
+Mornye Vocal is an unofficial, modified version of [Mornye](https://github.com/mornyeapp/Mornye), the open-source music player by zarzet and its contributors. It has everything from the official app and adds one thing for Android: **turn the vocals of any song down or up while it plays**, worked out on the phone itself.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/showcase-dark.png">
-  <img src="assets/readme/showcase-light.png" width="100%" alt="Mornye 5.4 screens: Library, Now Playing, Lyrics and Equalizer">
+  <img src="assets/readme/showcase-light.png" width="100%" alt="Mornye screens: Library, Now Playing, Lyrics and Equalizer">
 </picture>
 
----
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/sections/section-features-dark.svg"><img src="assets/readme/sections/section-features-light.svg" height="32" align="top" alt=""></picture> Features
+## Vocal separation
 
 <table>
   <tr>
-    <td width="50%" valign="top">
-      <p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-player-dark.svg">
-          <img src="assets/readme/features/feature-player-light.svg" width="56" height="56" alt="">
-        </picture>
-        <br><b>Built-in player</b>
-      </p>
-      <p>
-        Full-screen cover art, a detailed audio quality label, queue
-        controls and a sleep timer. AutoMix blends tracks with its own beat
-        detection, and home screen widgets on Android and iOS follow your
-        wallpaper colors.
-      </p>
-      <p></p>
-    </td>
-    <td width="50%" valign="top">
-      <p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-hires-dark.svg">
-          <img src="assets/readme/features/feature-hires-light.svg" width="56" height="56" alt="">
-        </picture>
-        <br><b>Hi-res output</b>
-      </p>
-      <p>
-        USB bit-perfect playback on Android 14 and later, AAudio exclusive
-        mode for DAPs at each track's original rate, and a direct USB driver
-        with native DSD on compatible DACs.
-      </p>
-      <p></p>
-    </td>
+    <td align="center" width="50%" valign="top"><img src="docs/vocal-mix.webp" width="280" alt="Vocal separation sheet with Karaoke chosen and the vocals reduced by 100%"></td>
+    <td align="center" width="50%" valign="top"><img src="docs/vocal-tuning.webp" width="280" alt="Settings for the model, the processor and the speed"></td>
   </tr>
   <tr>
-    <td width="50%" valign="top">
-      <p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-equalizer-dark.svg">
-          <img src="assets/readme/features/feature-equalizer-light.svg" width="56" height="56" alt="">
-        </picture>
-        <br><b>Equalizer and loudness</b>
-      </p>
-      <p>
-        A multiband equalizer with presets (beta), volume normalization, and
-        ReplayGain scanning based on EBU R128 for single tracks or whole
-        selections.
-      </p>
-      <p></p>
-    </td>
-    <td width="50%" valign="top">
-      <p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-lyrics-dark.svg">
-          <img src="assets/readme/features/feature-lyrics-light.svg" width="56" height="56" alt="">
-        </picture>
-        <br><b>Lyrics</b>
-      </p>
-      <p>
-        Synced lyrics with word-by-word timing, optional translation and
-        romanization lines, and a reorderable chain of lyrics providers,
-        including Zarz-LRC. Files without lyrics can search
-        online from the player. Pick up to five lines and share them as a card.
-      </p>
-      <p></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-library-dark.svg">
-          <img src="assets/readme/features/feature-library-light.svg" width="56" height="56" alt="">
-        </picture>
-        <br><b>Local library</b>
-      </p>
-      <p>
-        Scan your music folders and browse songs, albums, artists and
-        playlists. Review duplicates, edit metadata and export collections
-        as M3U8.
-      </p>
-      <p></p>
-    </td>
-    <td width="50%" valign="top">
-      <p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-network-dark.svg">
-          <img src="assets/readme/features/feature-network-light.svg" width="56" height="56" alt="">
-        </picture>
-        <br><b>Network storage</b>
-      </p>
-      <p>
-        Play music from SMB, WebDAV, HTTP / HTTPS and Subsonic / OpenSubsonic servers. HTTPS
-        connections can trust a single approved certificate fingerprint.
-      </p>
-      <p></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-foryou-dark.svg">
-          <img src="assets/readme/features/feature-foryou-light.svg" width="56" height="56" alt="">
-        </picture>
-        <br><b>Made for you</b>
-      </p>
-      <p>
-        Rewind recaps your listening, personalized autoplay learns on your
-        device, music haptics let you feel the beat, and artist pages show
-        upcoming concerts.
-      </p>
-      <p></p>
-    </td>
-    <td width="50%" valign="top">
-      <p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-look-dark.svg">
-          <img src="assets/readme/features/feature-look-light.svg" width="56" height="56" alt="">
-        </picture>
-        <br><b>Your look</b>
-      </p>
-      <p>
-        Material 3 Expressive or the Mornye theme, Dynamic Color, an AMOLED
-        mode, Material Symbols and layouts for tablets and large screens.
-      </p>
-      <p></p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-extensions-dark.svg">
-          <img src="assets/readme/features/feature-extensions-light.svg" width="56" height="56" alt="">
-        </picture>
-        <br><b>Extensions</b>
-      </p>
-      <p>
-        Add metadata and lyrics sources from community extension
-        repositories, then choose their priority. Building one? See the
-        <a href="https://mornye.com/docs">extension documentation</a>.
-      </p>
-      <p></p>
-    </td>
-    <td width="50%" valign="top">
-      <p>
-        <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="assets/readme/features/feature-keep-dark.svg">
-          <img src="assets/readme/features/feature-keep-light.svg" width="56" height="56" alt="">
-        </picture>
-        <br><b>Yours to keep</b>
-      </p>
-      <p>
-        Back up and restore settings, history and playlists. The app is open
-        source, available in 20 languages, and offers an AltStore / SideStore
-        source on iOS.
-      </p>
-      <p></p>
-    </td>
+    <td align="center" valign="top"><b>Mix.</b> Karaoke, only the vocals, or anything between. Open it from the player or the lyrics.</td>
+    <td align="center" valign="top"><b>Fit to this phone.</b> The app tests the phone and picks the model and processor. You can choose them yourself.</td>
   </tr>
 </table>
 
----
+- **Offline.** The model is downloaded once. After that, songs are separated on the phone and never sent anywhere.
+- **Two models.** The 60 MB one sounds better, the 30 MB one is for slower phones.
+- **A few seconds ahead.** The song keeps playing while the next part is prepared, so a change is heard shortly after you make it.
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/sections/section-development-dark.svg"><img src="assets/readme/sections/section-development-light.svg" height="32" align="top" alt=""></picture> Development
+| Processor | Phones | Time for about 5 s of song, 60 MB model |
+|---|---|---|
+| NPU, Qualcomm Hexagon | Snapdragon 888 and newer | 0.2 s on a Snapdragon 8 Elite |
+| NPU, Samsung ENN | Exynos, tested on the 2400 | 0.8 s on a Galaxy S24 |
+| GPU | Most others, through WebGPU | 2 to 3.5 s on the same phones |
+| CPU | All, as the last resort | 5 to 8.5 s, slower than the song plays |
 
-Mornye combines a Flutter/Dart UI, a Rust backend from
-[`rust_backend/`](rust_backend/), and thin Android/iOS platform bridges.
+Mono and stereo songs can be separated. Dolby, multichannel and bit-perfect output play unchanged.
 
-See the [Contributing Guide](CONTRIBUTING.md) for setup, Android and iOS builds,
-Full/Lite variants, crash symbols, validation, and pull request guidelines.
+## Install
 
----
+Needs Android 7 or newer on a 64-bit ARM phone.
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/sections/section-faq-dark.svg"><img src="assets/readme/sections/section-faq-light.svg" height="32" align="top" alt=""></picture> FAQ
+1. Download the APK from [Releases](https://github.com/HuSand/mornye-vocal/releases/latest).
+2. Open it and allow the install when Android asks.
 
-<details>
-<summary><b>Why does the Repo tab ask me to enter a URL?</b></summary>
-<br>
-
-Mornye uses a decentralized extension repository system.
-Extensions are hosted independently rather than on a built-in server, so
-anyone can create and host a compatible repository. In the **Repo** tab, tap
-**Add Repository** and enter a GitHub repository URL that contains a
-`registry.json` file to browse and install its extensions.
-
-</details>
-
-<details>
-<summary><b>Why is my download failing with "Song not found"?</b></summary>
-<br>
-
-The track may not be available from your enabled providers. Under
-**Settings > Extensions > Provider Priority**, reorder providers and choose
-which download extensions may be used as a fallback; the app tries them from
-top to bottom. You can also install more download extensions from the
-**Repo** tab.
-
-</details>
-
-<details>
-<summary><b>Why are some tracks downloading in lower quality?</b></summary>
-<br>
-
-Quality depends on what is available from the source and the installed
-download extension. Pick your preferred service and quality under
-**Settings > Download**, and check each extension's quality options and
-service notes in the app.
-
-</details>
-
-<details>
-<summary><b>Can I download whole albums and playlists?</b></summary>
-<br>
-
-Yes. Paste an album or playlist link into the search bar on Home and the app
-fetches every track and queues it. An artist link opens the artist page, where
-**Download Discography** queues their releases. To bring in a list from elsewhere,
-tap the search bar and use the import button to load a CSV or M3U playlist
-file.
-
-</details>
-
-<details>
-<summary><b>Can I play music I already have?</b></summary>
-<br>
-
-Yes. Add your music folders under **Settings > Local Library**. The app scans
-them, merges them with your downloads in the Library tab, and plays everything
-in the built-in player. It can also point out duplicates.
-
-</details>
-
-<details>
-<summary><b>Can I copy music to a portable player or an SD card?</b></summary>
-<br>
-
-On desktop, mount the player or card. On Android, connect it over USB OTG
-or insert the card. Select local songs in Library or open an album or
-playlist, choose **Transfer to device**, then pick a writable folder on the
-player. You can pick its existing `Music` folder directly.
-
-Mornye groups songs by artist and album under `Music`. Keep the original
-format or convert the copies to MP3, AAC or FLAC. The **Player** preset
-controls how Mornye saves playlists and any available artwork.
-
-| Player | Playlist location | Album artwork |
-| --- | --- | --- |
-| Rockbox | M3U8 in `Music` with shorter file and folder names | `cover.jpg` |
-| Sony Walkman NW-A306 | M3U in `Music` | A JPEG named after the album folder |
-| FiiO X5 II | M3U8 in the folder you pick. Choose the card root when available. | `cover.jpg` |
-| Other player | M3U8 in `Music` | No separate image |
-
-For a complete album or playlist, enable the playlist switch to keep the
-playing order. The playlist uses relative paths. Transferring again skips
-identical files at the destination, keeps both copies when contents differ
-and updates the playlist Mornye created for that collection. Songs removed
-from the playlist stay on the player.
-
-</details>
-
-<details>
-<summary><b>Can a DLNA TV browse the music on my phone?</b></summary>
-<br>
-
-Yes. On Android, open **Settings > Mornye on other devices** and turn on
-**DLNA / UPnP media server**. Connect your TV to the same Wi-Fi network,
-open **Local network** in VLC and select **Mornye**. Browse by song, album
-or artist. Mornye sends the original downloads, so the TV needs to support
-their audio format.
-
-Only use this on trusted Wi-Fi. Anyone on the same subnet can browse and
-copy the shared songs without a password. Sharing is off by default and
-stops when you change networks. You can also stop it from the notification
-or the same switch in Settings.
-
-To choose songs from the phone instead, open **Audio output** in the
-player and select **Other TVs and speakers**.
-
-</details>
-
-<details>
-<summary><b>Can I play music from my NAS or home server?</b></summary>
-<br>
-
-Yes. Open **Settings > Network storage** and connect to an SMB, WebDAV,
-HTTP / HTTPS or Subsonic / OpenSubsonic server. Sign-in details are stored
-securely on your device. Subsonic supports browsing artists and albums,
-searching, streaming and syncing the server catalogue to Library on mobile
-and desktop. Choose salted-token, password or API-key authentication to match
-your server, and approve its certificate fingerprint if it uses a private
-HTTPS certificate. Subsonic is a read-only source; network download folders
-still require SMB or WebDAV.
-
-</details>
-
-<details>
-<summary><b>Why doesn't the equalizer change the sound?</b></summary>
-<br>
-
-Bit-perfect, Direct USB and exclusive Hi-Res outputs bypass the equalizer so
-the audio reaches your DAC untouched. Turn bit-perfect output off to use the
-equalizer. External players also apply their own effects instead. The
-equalizer lives in **Settings > Playback** and in the Now Playing menu.
-
-</details>
-
-<details>
-<summary><b>How do I get bit-perfect playback on a USB DAC?</b></summary>
-<br>
-
-Turn on **Hi-res and bit-perfect audio** under **Settings > Playback**, then
-choose the direct USB driver or AAudio exclusive mode. Without either, Android
-USB output needs Android 14 or later. On Direct USB, the phone's volume
-buttons adjust the DAC when it supports hardware volume and Android sends
-the keys to Mornye. For fixed-volume output, use the DAC or amplifier's own
-control. Lower the volume before you press play.
-
-</details>
-
-<details>
-<summary><b>Where do the lyrics come from?</b></summary>
-<br>
-
-From the providers in **Settings > Lyrics > Lyrics Provider Priority**, tried
-top to bottom until one has the song. By default that is Paxsenix (lyrics from
-Apple Music), lrc.red, Zarz-LRC, LyricsPlus and LRCLIB; you can
-reorder them or turn on others. Lyrics already in a file always come first.
-If a file has none, tap **Search online** on the player's lyrics page.
-
-</details>
-
-<details>
-<summary><b>Where are my listening statistics stored?</b></summary>
-<br>
-
-Only on your device. Listening statistics and Rewind record plays from the
-built-in player; pauses, buffering and seeking add no listening time, and a
-play counts after 30 seconds.
-
-</details>
-
-<details>
-<summary><b>Can I use Mornye on Android TV or Google TV?</b></summary>
-<br>
-
-Install the Android APK on an ARM TV device. Mornye appears in the TV launcher
-and opens in landscape with a persistent sidebar and larger controls. Both
-Material and Mornye styles support the remote: use the D-pad to move focus,
-OK to open or activate an item, and Back to close the current page. Playback
-keys control play, pause, previous and next. On a focused seek or volume
-slider, Left and Right adjust its value; Up and Down leave the slider.
-
-Keep the default app folder during TV setup if there is no system folder picker.
-It is stored in the app's own storage, so setup needs no shared-storage permission.
-Network storage can provide music from a NAS. Provider sign-in that opens a
-browser needs a compatible browser on the TV, just as on a phone.
-
-</details>
-
-<details>
-<summary><b>Which download folder should I choose?</b></summary>
-<br>
-
-On Android, **App Folder** saves to `Music/Mornye` by default. You can
-instead pick any folder with the system folder picker. If Android later
-revokes access to that folder, select it again under
-**Settings > Files & Folders**.
-
-</details>
-
-<details>
-<summary><b>Is this app safe?</b></summary>
-<br>
-
-Mornye is open source, so its code and build workflows can be
-inspected directly in this repository.
-
-</details>
-
-<details>
-<summary><b>Why is downloading not working in my country?</b></summary>
-<br>
-
-Some countries have restricted access to certain streaming service APIs. If
-downloads are failing, try a VPN to connect through a different region. For
-the Home feed only, **Settings > Extensions > Home feed country** shows
-another country's recommendations without a VPN.
-
-</details>
-
-<details>
-<summary><b>Can I add Mornye to AltStore or SideStore?</b></summary>
-<br>
-
-Yes! Add the official source to receive updates directly within the app. Copy this link:
-
-```
-https://raw.githubusercontent.com/mornyeapp/Mornye/refs/heads/main/apps.json
-```
-
-In AltStore/SideStore, go to **Browse > Sources**, tap **+**, and paste the link.
-
-</details>
+It has its own id, `com.zarz.mornye.vocal`, so it installs next to the official Mornye and leaves that app and its data alone. A newer version installs over the old one and keeps the data.
 
 > [!NOTE]
-> If Mornye is useful to you, consider supporting development:
->
-> [![Ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/zarzet)
+> The update notice inside the app comes from the official Mornye, and its download is the official app without vocal separation. Get updates for this build from [Releases](https://github.com/HuSand/mornye-vocal/releases/latest).
 
----
+## Development
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/sections/section-contributors-dark.svg"><img src="assets/readme/sections/section-contributors-light.svg" height="32" align="top" alt=""></picture> Contributors
+The code is the official one, so its structure stays the same. These parts are ours:
 
-Thanks to everyone who has contributed to Mornye!
+| Path | Contents |
+|---|---|
+| [`android/app/src/main/kotlin/com/zarz/mornye/`](android/app/src/main/kotlin/com/zarz/mornye) `Vocal*.kt` | Models, processors and the audio processing |
+| [`lib/services/vocal_separation.dart`](lib/services/vocal_separation.dart) | The link between the app and the Android side |
+| [`lib/widgets/`](lib/widgets) `vocal_*.dart` | The sheet and its settings |
+| [`tools/`](tools) `*.py`, `*.sh`, `*.ps1` | Releases, signing and updates from the official Mornye |
+| [`.github/`](.github) | CI and releases |
 
-<a href="https://github.com/mornyeapp/Mornye/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=mornyeapp/Mornye" />
-</a>
+### Run the tests
 
-We also appreciate everyone who helped with [translations on Crowdin](https://crowdin.com/project/mornye), reported bugs, suggested features, and spread the word.
-
-Interested in contributing? Check out the [Contributing Guide](CONTRIBUTING.md) to get started!
-
----
-
-## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/sections/section-credits-dark.svg"><img src="assets/readme/sections/section-credits-light.svg" height="32" align="top" alt=""></picture> API Credits
-
-<p align="center">
-  <a href="https://lyrics.paxsenix.org"><b>Paxsenix</b></a> &nbsp;·&nbsp;
-  <a href="https://lrc.red"><b>lrc.red</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/ibratabian17/LyricsPlus"><b>LyricsPlus</b></a> &nbsp;·&nbsp;
-  <a href="https://lrclib.net"><b>LRCLib</b></a> &nbsp;·&nbsp;
-  <a href="https://betterlyrics.org"><b>BetterLyrics</b></a> &nbsp;·&nbsp;
-  <a href="https://developers.deezer.com"><b>Deezer</b></a> &nbsp;·&nbsp;
-  <a href="https://musicbrainz.org"><b>MusicBrainz</b></a> &nbsp;·&nbsp;
-  <a href="https://www.radio-browser.info/"><b>Radio Browser</b></a> &nbsp;·&nbsp;
-  <a href="https://song.link"><b>Song.link</b></a> &nbsp;·&nbsp;
-  <a href="https://github.com/FlazeIGuess/unitune-api"><b>UniTune</b></a> &nbsp;·&nbsp;
-  <a href="https://squigly.link"><b>Squigly</b></a>
-</p>
-
----
-
-## Code signing policy
-
-See the [Windows code signing policy and release setup](.github/signpath/README.md#code-signing-policy).
-
-### APK signature verification
-
-The ARM64 and ARM32 APKs from [Mornye releases](https://github.com/mornyeapp/Mornye/releases)
-share the same package name and signing certificate SHA-256 fingerprint.
-To check a build installed through Obtainium or another source, share both
-lines below with [AppVerifier](https://github.com/soupslurpr/AppVerifier).
-
-```text
-com.zarz.mornye
-B2:3D:FB:B1:15:EF:3A:8E:10:02:8F:72:A1:F8:91:EF:00:38:D6:EE:93:E8:F4:D9:05:DA:04:CC:A9:9D:73:16
-```
-
-On a computer, run these commands with the [Android SDK Build Tools](https://developer.android.com/tools/apksigner).
-Replace `Mornye.apk` with the path to your download.
+You need the Flutter version in [`.fvmrc`](.fvmrc), Java 25, the Android SDK and Rust.
 
 ```sh
-aapt2 dump packagename Mornye.apk
-apksigner verify --print-certs Mornye.apk
+dart scripts/prepare_flutter_sdk.dart && flutter pub get && dart scripts/gen_l10n.dart
+flutter analyze && flutter test
+(cd android && ./gradlew :app:testDebugUnitTest)
+bash scripts/check_rust_backend.sh
 ```
 
-Compare the package name and **certificate SHA-256 digest** with the two lines
-above. Ignore differences in capitalization and colons. If verification fails
-or either value differs, do not install the APK.
+### Build the APK
 
-The hashes in `SHA256SUMS.txt` verify individual files and change with each build.
+```sh
+MORNYE_RUST_ANDROID_ABIS=arm64-v8a bash scripts/build_android.sh --lite
+```
 
-### macOS keychain prompt
+The APK lands in `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`. Without the signing key it gets a debug signature of your own computer, and Android refuses to install it over an app from Releases.
 
-After you rebuild Mornye locally or update an ad hoc signed build, macOS may
-ask again for access to `flutter_secure_storage_service` in your login keychain.
-Check that the request comes from the copy of Mornye you trust. Choose
-**Allow Once** for this request or **Always Allow** to remember your choice.
-If you did not expect the request, choose **Deny**.
-See [Apple's guide to keychain access](https://support.apple.com/guide/mac-help/kychn002/mac).
+## CI and releases
 
----
+| Workflow | Starts on | Does |
+|---|---|---|
+| [CI](.github/workflows/ci.yml) | Push to `main`, pull request | Finds what changed, then analyzes, tests and builds only those parts |
+| [Release](.github/workflows/release.yml) | Version tag such as `v5.6.1-vocal.1` | Builds the APK, signs it and publishes it under [Releases](https://github.com/HuSand/mornye-vocal/releases) |
 
-## <picture><source media="(prefers-color-scheme: dark)" srcset="assets/readme/sections/section-disclaimer-dark.svg"><img src="assets/readme/sections/section-disclaimer-light.svg" height="32" align="top" alt=""></picture> Disclaimer
+A version is the official version we are based on, plus our own number: `5.6.1-vocal.2` is our second release on Mornye 5.6.1. `pubspec.yaml` keeps the official version. To release:
 
-Mornye is licensed under the [GNU Lesser General Public License v3.0 only (LGPL-3.0-only)](LICENSE), together with the incorporated [GNU GPL v3.0 terms](COPYING). Copyright 2026 zarzet. Third-party components retain their own license notices.
+1. Describe the version in `CHANGELOG.md` under `## 5.6.1-vocal.2 - YYYY-MM-DD`. This becomes the release text.
+2. Commit as `chore(release): 5.6.1-vocal.2`, push to `main` and wait until CI is green.
+3. Tag that commit: `git tag v5.6.1-vocal.2 && git push origin v5.6.1-vocal.2`.
 
-This repository and its contents are provided for educational and research purposes. The software is provided "as-is" without warranty of any kind, express or implied, as stated in the license.
+Release stops with an error when the tag and the version differ, CI is not green for that commit, or the signing key is missing. The key is stored once with `tools/set_signing_secrets.ps1`.
 
-- No copyrighted content is hosted, stored, mirrored, or distributed by this repository.
-- Users must ensure that their use of this software is properly authorized and complies with all applicable laws, regulations, and third-party terms of service.
-- This software is provided free of charge by the maintainer. If you paid a third party for access to this software in its original form from this repository, you may have been misled or scammed. Any redistribution or commercial use by third parties must comply with the terms of the repository license. No affiliation, endorsement, or support by the maintainer is implied unless explicitly stated in writing.
-- Mornye is an independent project. It is not affiliated with, endorsed by, or connected to any other project or version on other platforms that may share a similar name. The maintainer of this repository has no control over or responsibility for third-party projects.
-- The author(s) disclaim all liability for any direct, indirect, incidental, or consequential damages arising from the use or misuse of this software. Users assume all risk associated with its use.
-- If you are a copyright holder or authorized representative and believe this repository infringes upon your rights, please contact the maintainer with sufficient detail (including relevant URLs and proof of ownership). The matter will be promptly investigated and appropriate action will be taken, which may include removal of the referenced material.
+## Update from the official Mornye
 
-> [!TIP]
-> **Star the repo** to get notified about all new releases directly from GitHub.
+```sh
+git remote add upstream https://github.com/mornyeapp/Mornye.git   # once
+bash tools/update_upstream.sh                                      # or a release, such as v5.6.1
+```
+
+The script tags the state before, merges, joins the texts, keeps our README, changelog and workflows, and commits only when `flutter analyze` is clean. If other files conflict, it names them and stops. Nothing is pushed.
+
+## Commit messages
+
+Write them in English and follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
+
+```
+<type>(<scope>): <what the commit does>
+
+<why, when it is not obvious>
+```
+
+- Types: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `build`, `ci`, `chore`
+- Scopes: `vocal`, `player`, `android`, `tools`, `release`, or another part of the app
+- Imperative mood, lower case, no full stop, at most 72 characters: `fix(vocal): keep the song going when the GPU runs out of memory`
+- One change per commit. Updates are merge commits named `Merge upstream v5.6.1`
+
+## License
+
+[LGPL-3.0](LICENSE), like the official Mornye. Copyright and third-party notices are in [NOTICE](NOTICE).
+
+This version has been modified since December 2026, and every change is in the commit history. It is not affiliated with or endorsed by the official Mornye, so please report problems [here](https://github.com/HuSand/mornye-vocal/issues) and not there.
+
+The APK also contains the Qualcomm AI Engine Direct runtime, which is not open source and comes under [Qualcomm's own license](https://softwarecenter.qualcomm.com/api/download/software/licenses/ai_model_hub/v1/LICENSE.pdf). The separation models come from [Ultimate Vocal Remover](https://github.com/TRvlvr/model_repo) and are downloaded by the app, not included.

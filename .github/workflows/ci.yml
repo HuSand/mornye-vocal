@@ -29,6 +29,7 @@ jobs:
       flutter: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.flutter }}
       rust: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.rust }}
       android: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.android }}
+      apk: ${{ github.event_name == 'workflow_dispatch' || steps.filter.outputs.apk }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,7 +68,7 @@ jobs:
               - 'android/app/src/test/resources/lyrics_usability_cases.tsv'
               - 'scripts/*rust*.sh'
               - 'tools/check_rust.sh'
-            android:
+            android: &android
               - *always
               - *app
               - 'android/**'
@@ -75,6 +76,10 @@ jobs:
               - 'scripts/build_{android,android_dolby,rust_backend}.sh'
               - 'scripts/{flutter_git_commit.sh,media3_ac4.patch,check_backend_apk.py}'
               - 'scripts/test_{build_android,flutter_git_commit,check_backend_apk}.py'
+            # release.yml signs the APK of the commit it releases, and that commit may change only the changelog.
+            apk:
+              - *android
+              - 'CHANGELOG.md'
 
   release-notes:
     name: Version & release notes
@@ -195,7 +200,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     needs: changes
-    if: needs.changes.outputs.android == 'true'
+    if: needs.changes.outputs.apk == 'true'
     env:
       MORNYE_DISCORD_SDK: '0'
       MORNYE_RUST_ANDROID_ABIS: arm64-v8a
@@ -221,5 +226,15 @@ jobs:
         with:
           name: test-apk
           path: ${{ steps.build.outputs.apk }}
-          retention-days: 3
+          retention-days: 7
+          if-no-files-found: error
+
+      - name: Upload debug symbols
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-symbols
+          path: |
+            build/symbols/android/
+            build/app/outputs/mapping/release/mapping.txt
+          retention-days: 7
           if-no-files-found: error

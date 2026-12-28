@@ -1,6 +1,7 @@
 name: Release
 
-# Push a version tag (v5.6.1-vocal.1) to build, sign and publish that version under Releases.
+# Push a version tag (v5.6.1-vocal.1) to sign and publish that version under Releases.
+# It takes the APK that CI built from the same commit, and builds one only when CI has none (any more).
 # Started by hand, it releases the newest version in CHANGELOG.md and makes the tag itself.
 on:
   push:
@@ -26,6 +27,7 @@ jobs:
       actions: read
     outputs:
       version: ${{ steps.version.outputs.version }}
+      ci-run: ${{ steps.ci.outputs.run }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,15 +41,29 @@ jobs:
           set -euo pipefail
           python3 tools/release.py tag | tee -a "$GITHUB_OUTPUT"
 
+      # Runs of pull requests do not count: their APK may come from somebody else.
       - name: Require a green CI run for this commit
+        id: ci
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          runs=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)
-          if [ "$runs" -eq 0 ]; then
+          set -euo pipefail
+          runs=$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId,event \
+            --jq '.[] | select(.event == "push" or .event == "workflow_dispatch") | .databaseId')
+          if [ -z "$runs" ]; then
             echo "::error title=CI is not green::Wait until CI passes for $GITHUB_SHA, then run this again."
             exit 1
           fi
+          for run in $runs; do
+            found=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts" \
+              --jq '[.artifacts[] | select(.expired | not) | .name | select(. == "test-apk" or . == "test-symbols")] | unique | length')
+            if [ "$found" -eq 2 ]; then
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              echo "Using the APK of CI run $run"
+              exit 0
+            fi
+          done
+          echo "::notice title=No APK from CI::Building it here."
 
       - name: Require the signing key
         env:
@@ -59,24 +75,46 @@ jobs:
           fi
 
   build-android:
-    name: Build & sign APK
+    name: Sign APK
     runs-on: ubuntu-latest
     timeout-minutes: 90
     needs: get-version
+    permissions:
+      contents: read
+      actions: read
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Get the APK from CI
+        if: needs.get-version.outputs.ci-run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-apk
+          path: build/app/outputs/flutter-apk
+          run-id: ${{ needs.get-version.outputs.ci-run }}
+          github-token: ${{ github.token }}
+
+      - name: Get the debug symbols from CI
+        if: needs.get-version.outputs.ci-run != ''
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: test-symbols
+          path: build
+          run-id: ${{ needs.get-version.outputs.ci-run }}
+          github-token: ${{ github.token }}
+
       - name: Set up the Android build
+        if: needs.get-version.outputs.ci-run == ''
         uses: ./.github/actions/android
 
       - name: Build APK
-        id: build
+        if: needs.get-version.outputs.ci-run == ''
         uses: ./.github/actions/build-apk
 
       - name: Sign and verify APK
         env:
-          APK: ${{ steps.build.outputs.apk }}
+          APK: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
           VERSION: ${{ needs.get-version.outputs.version }}
           SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
@@ -95,6 +133,7 @@ jobs:
             build/symbols/android/
             build/app/outputs/mapping/release/mapping.txt
           retention-days: 90
+          if-no-files-found: error
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

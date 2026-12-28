@@ -99,7 +99,7 @@ The APK lands in `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`. With
 | Workflow | Starts on | Does |
 |---|---|---|
 | [CI](.github/workflows/ci.yml) | Push to `main`, pull request | Finds what changed, then analyzes, tests and builds only those parts |
-| [Release](.github/workflows/release.yml) | Version tag such as `v5.6.1-vocal.1` | Builds the APK, signs it and publishes it under [Releases](https://github.com/HuSand/mornye-vocal/releases) |
+| [Release](.github/workflows/release.yml) | Version tag such as `v5.6.1-vocal.1` | Signs the APK that CI built from that commit and publishes it under [Releases](https://github.com/HuSand/mornye-vocal/releases) |
 
 A version is the official version we are based on, plus our own number: `5.6.1-vocal.2` is our second release on Mornye 5.6.1. `pubspec.yaml` keeps the official version. To release:
 

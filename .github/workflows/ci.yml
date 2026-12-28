@@ -113,7 +113,7 @@ jobs:
         run: flutter analyze
 
   flutter-test:
-    name: Flutter tests ${{ matrix.part }}/4
+    name: Flutter tests ${{ matrix.part }}/8
     runs-on: ubuntu-latest
     timeout-minutes: 60
     needs: changes
@@ -121,7 +121,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -136,7 +136,7 @@ jobs:
 
       # Fails on every failure that .github/known-test-failures.txt does not name.
       - name: Run tests
-        run: python3 tools/flutter_tests.py --shard ${{ matrix.part }}/4
+        run: python3 tools/flutter_tests.py --shard ${{ matrix.part }}/8
 
   rust:
     name: Rust check & test
@@ -169,8 +169,29 @@ jobs:
       - name: Check and test
         run: bash tools/check_rust.sh
 
+  kotlin:
+    name: Kotlin tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: changes
+    if: needs.changes.outputs.android == 'true'
+    env:
+      MORNYE_DISCORD_SDK: '0'
+      MORNYE_RUST_ANDROID_ABIS: arm64-v8a
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up the Android build
+        uses: ./.github/actions/android
+
+      - name: Run Kotlin tests
+        run: |
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          MORNYE_TEST_FFMPEG=$(command -v ffmpeg) gradle -p android :app:testDebugUnitTest
+
   android:
-    name: Android test & build
+    name: Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 90
     needs: changes
@@ -190,11 +211,6 @@ jobs:
           for t in build_android flutter_git_commit check_backend_apk; do
             python3 -m unittest discover -s scripts -p "test_$t.py"
           done
-
-      - name: Run Kotlin tests
-        run: |
-          sudo apt-get install -y -qq ffmpeg > /dev/null
-          MORNYE_TEST_FFMPEG=$(command -v ffmpeg) gradle -p android :app:testDebugUnitTest
 
       - name: Build APK
         id: build

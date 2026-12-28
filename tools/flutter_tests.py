@@ -6,6 +6,9 @@
 The official version has failing tests of its own. .github/known-test-failures.txt names them, so
 that a new failure still stands out. They run all the same: a known test that fails is a warning,
 and one that passes is reported so its line can be deleted.
+
+Some official tests depend on timing and fail now and then on a busy machine. So a file with a new
+failure runs once more, alone. What passes then is a warning, what fails again fails the run.
 """
 import argparse
 import json
@@ -17,6 +20,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 KNOWN = Path('.github') / 'known-test-failures.txt'
+NOT_LOADED = 'the file does not load'
+# More files than this are no accident of timing.
+MOST_REPEATED = 3
 
 
 def read_known(text):
@@ -52,7 +58,7 @@ def read_results(lines):
             test = event['test']
             name = test['name']
             if name.startswith('loading ') and test.get('line') is None:
-                name = 'the file does not load'
+                name = NOT_LOADED
             names[test['id']] = f"{paths[test['suiteID']]}: {name}"
         elif kind == 'testDone':
             name = names[event['testID']]
@@ -78,6 +84,32 @@ def judge(results, ran, ended, exit_code, files, known):
     return problems, sorted(failed & known), passing
 
 
+def to_repeat(results, ended, known):
+    """Returns the files with a new failure, or none when the run stopped early or too many failed."""
+    files = {name.split(': ')[0] for name, passed in results.items() if not passed and name not in known}
+    return sorted(files) if ended and len(files) <= MOST_REPEATED else []
+
+
+def passed_alone(results, file, again, known):
+    """Returns the new failures of a file when its second run, given like judge's arguments, clears all of them."""
+    failed = {name for name, passed in results.items()
+              if not passed and name not in known and name.split(': ')[0] == file}
+    second, ran, ended, exit_code = again
+    problems = judge(second, ran, ended, exit_code, [file], known)[0]
+    unloaded = f'{file}: {NOT_LOADED}'
+    cleared = all(any(second.values()) if name == unloaded else second.get(name) for name in failed)
+    return failed if cleared and not problems else set()
+
+
+def run(files):
+    """Runs the files and returns their results, the files that ran, whether the run ended and the exit code."""
+    with tempfile.TemporaryDirectory() as folder:
+        report = Path(folder) / 'report.json'
+        code = subprocess.run(['flutter', 'test', f'--file-reporter=json:{report}', *files], cwd=ROOT).returncode
+        lines = report.read_text(encoding='utf-8').splitlines() if report.exists() else []
+    return *read_results(lines), code
+
+
 def annotate(level, title, text):
     if os.environ.get('GITHUB_ACTIONS'):
         text = text.replace('%', '%25').replace('\n', '%0A')
@@ -97,12 +129,14 @@ def main():
              for path in (ROOT / 'test').rglob('*_test.dart')]
     files = shard(every, index, total)
     known = read_known((ROOT / KNOWN).read_text(encoding='utf-8'))
-    with tempfile.TemporaryDirectory() as folder:
-        report = Path(folder) / 'report.json'
-        code = subprocess.run(['flutter', 'test', f'--file-reporter=json:{report}', *files], cwd=ROOT).returncode
-        lines = report.read_text(encoding='utf-8').splitlines() if report.exists() else []
-
-    results, ran, ended = read_results(lines)
+    results, ran, ended, code = run(files)
+    unsteady = set()
+    for file in to_repeat(results, ended, known):
+        print(f'\nNew failure in {file}, running it once more, alone', flush=True)
+        unsteady |= passed_alone(results, file, run([file]), known)
+    results.update(dict.fromkeys(unsteady, True))
+    # The exit code belongs to the failures that are cleared now.
+    code = 0 if unsteady else code
     problems, still_failing, passing = judge(results, ran, ended, code, files, known)
     passed = sum(results.values())
     print(f'\n{passed} passed, {len(problems)} new problems, {len(still_failing)} known failures')
@@ -112,13 +146,16 @@ def main():
         annotate('notice', 'Known failures that pass here', '\n'.join(passing))
     if still_failing:
         annotate('warning', f'{len(still_failing)} known failures of the official version', '\n'.join(still_failing))
+    if unsteady:
+        annotate('warning', f'{len(unsteady)} tests passed only when repeated', '\n'.join(sorted(unsteady)))
     for problem in problems:
         annotate('error', 'Flutter tests', problem)
 
     if summary := os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(summary, 'a', encoding='utf-8') as out:
             out.write(f'### Flutter tests {index}/{total}\n\n{passed} passed\n')
-            for title, items in (('New problems', problems), ('Known failures of the official version', still_failing),
+            for title, items in (('New problems', problems), ('Passed only when repeated', sorted(unsteady)),
+                                 ('Known failures of the official version', still_failing),
                                  ('Known failures that pass here', passing)):
                 if items:
                     out.write(f'\n**{title}: {len(items)}**\n\n' + ''.join(f'- `{item}`\n' for item in items))

@@ -66,6 +66,50 @@ class FlutterTestsTest(unittest.TestCase):
     def test_an_unexplained_exit_code_fails(self):
         self.assertTrue(judge(report(('works', OK)), 1)[0])
 
+    def repeat(self, first, second, code=0, known=()):
+        results = flutter_tests.read_results(first)[0]
+        return flutter_tests.passed_alone(results, FILE, (*flutter_tests.read_results(second), code), set(known))
+
+    def test_a_failure_that_passes_alone_is_cleared(self):
+        first = report(('works', BAD), ('works too', OK))
+        self.assertEqual(self.repeat(first, report(('works', OK), ('works too', OK))), {f'{FILE}: works'})
+
+    def test_a_failure_that_fails_again_is_not(self):
+        self.assertFalse(self.repeat(report(('works', BAD)), report(('works', BAD)), 1))
+
+    def test_another_failure_in_the_second_run_clears_nothing(self):
+        first = report(('works', BAD), ('works too', OK))
+        self.assertFalse(self.repeat(first, report(('works', OK), ('works too', BAD)), 1))
+
+    def test_a_known_failure_in_the_second_run_does_not_matter(self):
+        first = report(('works', BAD), ('works too', BAD))
+        second = report(('works', OK), ('works too', BAD))
+        self.assertEqual(self.repeat(first, second, 1, [f'{FILE}: works too']), {f'{FILE}: works'})
+
+    def test_a_failure_the_second_run_skips_or_lacks_is_not_cleared(self):
+        first = report(('works', BAD))
+        self.assertFalse(self.repeat(first, report(('works', {**OK, 'skipped': True}))))
+        self.assertFalse(self.repeat(first, report(('works too', OK))))
+
+    def test_a_second_run_that_stops_early_clears_nothing(self):
+        self.assertFalse(self.repeat(report(('works', BAD)), report(('works', OK), ended=False)))
+        self.assertFalse(self.repeat(report(('works', BAD)), [], 1))
+
+    def test_a_file_that_loads_the_second_time_is_cleared(self):
+        first = report(('loading /work/app/test/a_test.dart', {'result': 'error'}))
+        self.assertEqual(self.repeat(first, report(('works', OK))), {f'{FILE}: the file does not load'})
+        self.assertFalse(self.repeat(first, first, 1))
+
+    def test_only_a_few_files_with_new_failures_are_repeated(self):
+        def failed(count):
+            return {f'test/{number}_test.dart: works': False for number in range(count)}
+        most = flutter_tests.MOST_REPEATED
+        self.assertEqual(flutter_tests.to_repeat({**failed(1), f'{FILE}: works': True}, True, set()), ['test/0_test.dart'])
+        self.assertEqual(len(flutter_tests.to_repeat(failed(most), True, set())), most)
+        self.assertEqual(flutter_tests.to_repeat(failed(most + 1), True, set()), [])
+        self.assertEqual(flutter_tests.to_repeat(failed(1), False, set()), [])
+        self.assertEqual(flutter_tests.to_repeat(failed(1), True, set(failed(1))), [])
+
     def test_windows_paths(self):
         self.assertEqual(judge(report(('works', OK), path='C:\\app\\test\\a_test.dart')), ([], [], []))
 

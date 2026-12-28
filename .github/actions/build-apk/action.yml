@@ -1,0 +1,30 @@
+name: Build Android APK
+description: Builds the arm64 release APK and checks what is inside. It carries a throwaway debug signature; only release.yml signs it for real. Needs ./.github/actions/android first.
+
+outputs:
+  apk:
+    description: Path of the APK
+    value: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+
+runs:
+  using: composite
+  steps:
+    # Audits the native libraries too. Lite leaves out the Discord SDK, which only the official builds may ship.
+    - name: Build release APK
+      shell: bash
+      env:
+        MORNYE_DISCORD_SDK: '0'
+        MORNYE_RUST_ANDROID_ABIS: arm64-v8a
+      run: bash scripts/build_android.sh --lite --target lib/main.dart
+
+    - name: Check the APK
+      shell: bash
+      env:
+        APK: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+      run: |
+        set -euo pipefail
+        tools="$ANDROID_HOME/build-tools/37.0.0"
+        "$tools/zipalign" -c -P 16 4 "$APK"
+        package=$("$tools/aapt2" dump packagename "$APK")
+        [ "$package" = com.zarz.mornye.vocal ] || { echo "::error title=Wrong app id::$package would replace the official app"; exit 1; }
+        ls -lh "$APK"

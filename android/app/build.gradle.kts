@@ -168,7 +168,8 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.zarz.mornye"
+        // Our own id: the app installs next to the official Mornye.
+        applicationId = "com.zarz.mornye.vocal"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         minSdk = flutter.minSdkVersion
         targetSdk = 37

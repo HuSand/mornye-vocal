@@ -66,6 +66,7 @@ jobs:
               - 'test/fixtures/**'
               - 'android/app/src/test/resources/lyrics_usability_cases.tsv'
               - 'scripts/*rust*.sh'
+              - 'tools/check_rust.sh'
             android:
               - *always
               - *app
@@ -166,7 +167,7 @@ jobs:
           restore-keys: cargo-${{ runner.os }}-check-
 
       - name: Check and test
-        run: bash scripts/check_rust_backend.sh
+        run: bash tools/check_rust.sh
 
   android:
     name: Android test & build

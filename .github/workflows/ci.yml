@@ -58,6 +58,8 @@ jobs:
               - 'integration_test/**'
               - 'android/app/src/test/resources/**'
               - 'analysis_options.yaml'
+              - 'tools/*flutter_tests.py'
+              - '.github/known-test-failures.txt'
             rust:
               - *always
               - 'rust_backend/**'
@@ -84,16 +86,16 @@ jobs:
           fetch-depth: 0
           filter: blob:none
 
-      - name: Test the release script
-        run: python3 -m unittest discover -s tools -p 'test_release.py'
+      - name: Test our tools
+        run: python3 -m unittest discover -s tools -p 'test_*.py'
 
       - name: Check version and changelog
         run: python3 tools/release.py check
 
   flutter:
-    name: Flutter analyze & test
+    name: Flutter format & analyze
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     needs: changes
     if: needs.changes.outputs.flutter == 'true'
     steps:
@@ -109,13 +111,31 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+  flutter-test:
+    name: Flutter tests ${{ matrix.part }}/4
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    needs: changes
+    if: needs.changes.outputs.flutter == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Flutter
+        uses: ./.github/actions/flutter
+
       - name: Install FFmpeg for the media tests
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg > /dev/null
 
+      # Fails on every failure that .github/known-test-failures.txt does not name.
       - name: Run tests
-        run: flutter test
+        run: python3 tools/flutter_tests.py --shard ${{ matrix.part }}/4
 
   rust:
     name: Rust check & test

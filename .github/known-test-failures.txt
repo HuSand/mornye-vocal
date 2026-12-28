@@ -1,0 +1,37 @@
+# Tests that fail in the official version itself. tools/flutter_tests.py still runs them, but
+# only a failure that is not listed here fails CI.
+# Never list a test that our own changes break. After an official update, delete the lines of
+# the tests that pass again; the CI run names them.
+#
+# Source: the official CI run for v5.6.1.
+test/app_status_bar_test.dart: Appearance saves the choice on a phone
+test/app_status_bar_test.dart: a desktop window offers no status bar switch
+test/audio_compare_view_test.dart: Material: fits a phone width
+test/audio_compare_view_test.dart: Material: result reads out the timeline and seeks
+test/cover_viewer_test.dart: Material: a cover opens the viewer with Save and Share
+test/cover_viewer_test.dart: Mornye: a cover opens the viewer with Save and Share
+test/desktop_link_devices_button_test.dart: Material: This computer requests the phone current queue
+test/desktop_storage_test.dart: desktop setup linux setup picks a folder before output exists
+test/desktop_storage_test.dart: desktop setup windows setup picks a folder before output exists
+test/download_queue_selection_test.dart: multiple batches keep independent metadata (processing: false)
+test/download_queue_selection_test.dart: multiple batches keep independent metadata (processing: true)
+test/download_queue_selection_test.dart: selection matches individual requests (processing: false)
+test/download_queue_selection_test.dart: selection matches individual requests (processing: true)
+test/download_queue_startup_flush_test.dart: startup restores, merges and retries only complete owned snapshots
+test/duplicate_review_sheet_test.dart: copies that stay say so inside the sheet (false)
+test/extension_storage_setting_test.dart: Linux folder setup offers unsecured storage (false) (variant: TargetPlatform.linux)
+test/extension_storage_setting_test.dart: Linux folder setup offers unsecured storage (true) (variant: TargetPlatform.linux)
+test/home_mornye_desktop_blocks_test.dart: elsewhere nothing changes the Material desktop keeps the empty state
+test/library_album_filter_test.dart: filtered album pages keep their rows, counts, sort keys and order
+test/library_queue_store_sql_test.dart: queue SQL is pinned for every sort mode, filter and page shape
+test/link_file_lyrics_test.dart: concurrent lyric reads are bounded and disposal drops late replies
+test/link_metadata_update_page_test.dart: Material: the update rises in and sinks out
+test/listening_rewind_story_test.dart: Share summary card shares mornye_rewind_card.png at Size(1080.0, 1920.0)
+test/listening_rewind_story_test.dart: Share this slide shares mornye_rewind.png at Size(412.0, 892.0)
+test/listening_rewind_story_test.dart: a failed card share says so inside the sheet
+test/music_player_runtime_test.dart: Android claims media buttons only after gaining focus
+test/music_player_runtime_test.dart: timed sleep timer softens, pauses, and gives the volume back for the next play
+test/network_menu_flow_test.dart: songs of a server are saved in the menu they are chosen in
+test/network_storage_screen_test.dart: the upload stays reachable here (Mornye: false)
+test/network_upload_actions_test.dart: a closed progress sheet leads back to it (false)
+test/staggered_list_phone_test.dart: refilling the card cache leaves hidden rows still (late rows: false)

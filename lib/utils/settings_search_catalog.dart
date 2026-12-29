@@ -5,6 +5,7 @@ import 'package:mornye/models/lock_player_look.dart';
 import 'package:mornye/services/app_icon_service.dart';
 import 'package:mornye/services/desktop_holiday_icon.dart';
 import 'package:mornye/services/spatial_audio.dart';
+import 'package:mornye/services/vocal_separation.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/desktop_platform.dart';
 import 'package:mornye/utils/exclusive_output_labels.dart';
@@ -632,6 +633,21 @@ class SettingsSearchCatalog {
                'nightcore',
              ],
            ),
+           if (VocalSeparation.available)
+             SettingsSearchEntry(
+               icon: Icons.mic_external_on,
+               title: l10n.vocalSeparationTitle,
+               subtitle: l10n.vocalSeparationDescription,
+               keywords: const [
+                 'vocals',
+                 'vokal',
+                 'voice',
+                 'karaoke',
+                 'instrumental',
+                 'acapella',
+                 'remove vocals',
+               ],
+             ),
            SettingsSearchEntry(
              icon: Icons.playlist_play_rounded,
              title: l10n.autoplayFromLibrary,

@@ -209,6 +209,17 @@ void main() {
     );
   });
 
+  testWidgets('vocal separation is found by what people call it', (
+    tester,
+  ) async {
+    await pumpSettings(tester);
+    for (final query in ['vocal', 'karaoke', 'instrumental']) {
+      await tester.enterText(find.byType(TextField), query);
+      await tester.pump();
+      expect(find.text('Vocal separation'), findsOneWidget, reason: query);
+    }
+  });
+
   testWidgets('broad search builds only visible grouped results', (
     tester,
   ) async {

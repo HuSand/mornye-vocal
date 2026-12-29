@@ -18,7 +18,7 @@
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-Mornye Vocal is an unofficial, modified version of [Mornye](https://github.com/mornyeapp/Mornye), the open-source music player by zarzet and its contributors. It has everything from the official app and adds one thing for Android: **turn the vocals of any song down or up while it plays**, worked out on the phone itself.
+Mornye Vocal is an unofficial, modified version of [Mornye](https://github.com/mornyeapp/Mornye), the open-source music player by zarzet and its contributors. It has everything from the official app and adds one thing for Android and Windows: **turn the vocals of any song down or up while it plays**, worked out on the device itself.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/showcase-dark.png">
@@ -34,22 +34,23 @@ Mornye Vocal is an unofficial, modified version of [Mornye](https://github.com/m
   </tr>
   <tr>
     <td align="center" valign="top"><b>Mix.</b> Karaoke, only the vocals, or anything between. Open it from the player or the lyrics.</td>
-    <td align="center" valign="top"><b>Fit to this phone.</b> The app tests the phone and picks the model and processor. You can choose them yourself.</td>
+    <td align="center" valign="top"><b>Fit to this device.</b> The app tests the phone or computer and picks the model and processor. You can choose them yourself.</td>
   </tr>
 </table>
 
-- **Offline.** The model is downloaded once. After that, songs are separated on the phone and never sent anywhere.
-- **Two models.** The 60 MB one sounds better, the 30 MB one is for slower phones.
+- **Offline.** The model is downloaded once. After that, songs are separated on the device and never sent anywhere.
+- **Two models.** The 60 MB one sounds better, the 30 MB one is for slower devices.
 - **A few seconds ahead.** The song keeps playing while the next part is prepared, so a change is heard shortly after you make it.
 
-| Processor | Phones | Time for about 5 s of song, 60 MB model |
+| Processor | Devices | Time for about 5 s of song, 60 MB model |
 |---|---|---|
 | NPU, Qualcomm Hexagon | Snapdragon 888 and newer | 0.2 s on a Snapdragon 8 Elite |
 | NPU, Samsung ENN | Exynos, tested on the 2400 | 0.8 s on a Galaxy S24 |
-| GPU | Most others, through WebGPU | 2 to 3.5 s on the same phones |
-| CPU | All, as the last resort | 5 to 8.5 s, slower than the song plays |
+| GPU, WebGPU | Most other phones | 2 to 3.5 s on the same phones |
+| GPU, DirectML | Windows computers | 0.5 s on an Intel Arc 140V |
+| CPU | All, as the last resort | 5 to 8.5 s on the same phones, slower than the song plays. 2.9 s on a laptop |
 
-Mono and stereo songs can be separated. Dolby, multichannel and bit-perfect output play unchanged.
+Mono and stereo songs can be separated. Dolby and multichannel songs play unchanged. On Android so does bit-perfect output. On Windows separation works in exclusive mode too, but the changed sound is no longer bit-perfect; turn the vocals back to normal and the original file plays again.
 
 ## Install
 
@@ -59,6 +60,10 @@ Needs Android 7 or newer on a 64-bit ARM phone.
 2. Open it and allow the install when Android asks.
 
 It has its own id, `com.zarz.mornye.vocal`, so it installs next to the official Mornye and leaves that app and its data alone. A newer version installs over the old one and keeps the data.
+
+### Windows
+
+Releases hold only the Android app for now. Signed in to GitHub, you can get the Windows app for 64-bit Intel and AMD computers as `windows-app` from the newest green run of the [Windows workflow](https://github.com/HuSand/mornye-vocal/actions/workflows/windows.yml). Unpack it and start `mornye.exe`. It keeps its data apart from the official Mornye.
 
 > [!NOTE]
 > The update notice inside the app comes from the official Mornye, and its download is the official app without vocal separation. Get updates for this build from [Releases](https://github.com/HuSand/mornye-vocal/releases/latest).
@@ -70,7 +75,8 @@ The code is the official one, so its structure stays the same. These parts are o
 | Path | Contents |
 |---|---|
 | [`android/app/src/main/kotlin/com/zarz/mornye/`](android/app/src/main/kotlin/com/zarz/mornye) `Vocal*.kt` | Models, processors and the audio processing |
-| [`lib/services/vocal_separation.dart`](lib/services/vocal_separation.dart) | The link between the app and the Android side |
+| [`lib/services/vocal_separation.dart`](lib/services/vocal_separation.dart) | The link between the app and the separation |
+| [`windows/vocals/`](windows/vocals), [`lib/services/desktop_vocals.dart`](lib/services/desktop_vocals.dart) | The separation on Windows: a small library that feeds the player |
 | [`lib/widgets/`](lib/widgets) `vocal_*.dart` | The sheet and its settings |
 | [`tools/`](tools) `*.py`, `*.sh`, `*.ps1` | Releases, signing and updates from the official Mornye |
 | [`.github/`](.github) | CI and releases |
@@ -99,6 +105,7 @@ The APK lands in `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`. With
 | Workflow | Starts on | Does |
 |---|---|---|
 | [CI](.github/workflows/ci.yml) | Push to `main`, pull request | Finds what changed, then analyzes, tests and builds only those parts |
+| [Windows](.github/workflows/windows.yml) | Push to `main` that changes the app | Tests the vocal separation and builds the Windows app, kept for 7 days |
 | [Release](.github/workflows/release.yml) | Version tag such as `v5.6.1-vocal.1` | Signs the APK that CI built from that commit and publishes it under [Releases](https://github.com/HuSand/mornye-vocal/releases) |
 
 A version is the official version we are based on, plus our own number: `5.6.1-vocal.2` is our second release on Mornye 5.6.1. `pubspec.yaml` keeps the official version. To release:

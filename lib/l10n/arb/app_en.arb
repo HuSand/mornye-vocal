@@ -21716,7 +21716,7 @@
   "@vocalSeparationTooltip": {
     "description": "Tooltip of the Now Playing button that opens the vocal separation sheet"
   },
-  "vocalSeparationSetup": "Download the separation model once: 60 MB, and 30 MB more on phones that need the lighter one. Separation then runs on this phone, offline.",
+  "vocalSeparationSetup": "Download the separation model once: 60 MB, and 30 MB more on devices that need the lighter one. Separation then runs on this device, offline.",
   "@vocalSeparationSetup": {
     "description": "Vocal separation sheet before the model is downloaded"
   },
@@ -21724,7 +21724,7 @@
   "@vocalSeparationPrepare": {
     "description": "Button that downloads and prepares the vocal separation model"
   },
-  "vocalSeparationPreparing": "Preparing the model. The first time can take a few minutes while it is fitted to this phone, so keep the app open.",
+  "vocalSeparationPreparing": "Preparing the model. The first time can take a few minutes while it is fitted to this device, so keep the app open.",
   "@vocalSeparationPreparing": {
     "description": "Vocal separation sheet while the model is being prepared"
   },
@@ -21787,7 +21787,7 @@
   "@vocalSeparationUnsupported": {
     "description": "Vocal separation sheet when the playing song's audio cannot be separated"
   },
-  "vocalTuningTitle": "Fit to this phone",
+  "vocalTuningTitle": "Fit to this device",
   "@vocalTuningTitle": {
     "description": "Expandable section in the vocal separation sheet with settings that trade quality for speed"
   },
@@ -21824,11 +21824,11 @@
   "@vocalTuningModelLight": {
     "description": "Vocal separation: the smaller, faster model is in use; used in vocalTuningLoad"
   },
-  "vocalTuningTooSlow": "This phone separates slower than the song plays, so the song will sometimes pause or play unchanged. Try the 30 MB model or another processor.",
+  "vocalTuningTooSlow": "This device separates slower than the song plays, so the song will sometimes pause or play unchanged. Try the 30 MB model or another processor.",
   "@vocalTuningTooSlow": {
     "description": "Shown when vocal separation takes longer than the song itself"
   },
-  "vocalTuningAdjusting": "Fitting the model to this phone. This can take a few minutes, and the song may pause.",
+  "vocalTuningAdjusting": "Fitting the model to this device. This can take a few minutes, and the song may pause.",
   "@vocalTuningAdjusting": {
     "description": "Vocal separation: the phone is being timed again or the model replaced"
   },
@@ -21905,7 +21905,7 @@
   "@vocalTuningProcessor": {
     "description": "Title of the choice of processor (NPU, GPU or CPU) for vocal separation"
   },
-  "vocalTuningProcessorHint": "The NPU is the fastest and coolest where a phone has one. The GPU also draws the screen, so lyrics may stutter.",
+  "vocalTuningProcessorHint": "The NPU is the fastest and coolest where a device has one. The GPU also draws the screen, so lyrics may stutter.",
   "@vocalTuningProcessorHint": {
     "description": "Hint under the vocal separation processor choice"
   },
@@ -21947,7 +21947,7 @@
       }
     }
   },
-  "vocalTuningMeasured": "Test done. The settings below now fit this phone.",
+  "vocalTuningMeasured": "Test done. The settings below now fit this device.",
   "@vocalTuningMeasured": {
     "description": "Shown after Test phone again finished"
   },
@@ -21959,9 +21959,9 @@
   "@vocalTuningHoldHint": {
     "description": "Hint under the wait for late vocals switch"
   },
-  "vocalTuningMeasure": "Test phone again",
+  "vocalTuningMeasure": "Test device again",
   "@vocalTuningMeasure": {
-    "description": "Button: test every processor of the phone again and set the vocal separation settings to what fits"
+    "description": "Button: test every processor of the device again and set the vocal separation settings to what fits"
   },
   "vocalTuningReset": "Reset",
   "@vocalTuningReset": {

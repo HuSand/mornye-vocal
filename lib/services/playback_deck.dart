@@ -79,14 +79,18 @@ final playbackMedia3Engine = ValueNotifier<bool>(false);
 /// reloads the playing song where it stands on each change. Sources for the
 /// native USB and AAudio outputs stay there
 /// ([playbackVocalSeparationBypassed]).
+///
+/// Windows: `MediaKitPlaybackDeck` opens songs through `windows/vocals`
+/// meanwhile, and the reload is the same.
 final playbackVocalSeparation = ValueNotifier<bool>(false);
 
-/// Android: raised when a vocal separation setting needs the playing song
+/// Raised when a vocal separation setting needs the playing song
 /// loaded again, as [playbackVocalSeparation] does when it changes.
 final playbackVocalSeparationRevision = ValueNotifier<int>(0);
 
-/// Android: true while [playbackVocalSeparation] is on but the playing song
-/// needs an output media3 cannot drive, so its vocals stay unchanged.
+/// True while [playbackVocalSeparation] is on but the playing song cannot
+/// be separated, so its vocals stay unchanged: on Android it needs an output
+/// media3 cannot drive, on Windows it could not be decoded for it.
 final playbackVocalSeparationBypassed = ValueNotifier<bool>(false);
 
 /// Android: the `skipSilence` setting while [playbackMedia3Engine] is on and

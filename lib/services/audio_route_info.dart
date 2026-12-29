@@ -30,6 +30,7 @@ AudioBitPerfectStatus audioBitPerfectStatus({
   double softwareVolume = 1,
   bool lossySource = false,
   bool resampled = false,
+  bool vocalsChanged = false,
 }) {
   if (directActive) {
     if (lossySource) return AudioBitPerfectStatus.lossySource;
@@ -38,6 +39,7 @@ AudioBitPerfectStatus audioBitPerfectStatus({
         : AudioBitPerfectStatus.verified;
   }
   if (!exclusiveActive) return AudioBitPerfectStatus.systemMixed;
+  if (vocalsChanged) return AudioBitPerfectStatus.processed;
   if ([
     normalizationGain,
     tempo,

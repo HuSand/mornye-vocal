@@ -1,9 +1,10 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:mornye/services/desktop_vocals.dart';
 import 'package:mornye/services/playback_deck.dart';
 
-/// What the user adjusts to fit separation to the phone (Android
-/// `VocalTuning`, which keeps it and holds the same defaults and ranges).
+/// What the user adjusts to fit separation to the device. The native
+/// `VocalTuning` keeps it and holds the same defaults and ranges.
 @immutable
 class VocalTuning {
   const VocalTuning({
@@ -54,7 +55,7 @@ class VocalTuning {
   /// Whether playback waits for late vocals instead of playing the original.
   final bool hold;
 
-  /// CPU threads of the model; 0 picks them for the phone.
+  /// CPU threads of the model; 0 picks them for the device.
   final int cpuThreads;
 
   /// How hard the remains of the removed part are taken out, in percent.
@@ -108,7 +109,8 @@ class VocalTuning {
   );
 }
 
-/// The state of on-device vocal separation (Android `VocalSeparation`).
+/// The state of on-device vocal separation (`VocalSeparation` on Android,
+/// `windows/vocals` on Windows).
 @immutable
 class VocalSeparationState {
   const VocalSeparationState({
@@ -161,7 +163,7 @@ class VocalSeparationState {
   /// The model is open and players can separate.
   final bool ready;
 
-  /// A model is on this phone, so opening it needs no download.
+  /// A model is on this device, so opening it needs no download.
   final bool installed;
   final bool preparing;
 
@@ -184,7 +186,7 @@ class VocalSeparationState {
   /// Where the model runs, such as `cpu`, `xnnpack` or `webgpu-gpu`.
   final String? backend;
 
-  /// The model in use: `quality`, or `light` on phones too slow for it.
+  /// The model in use: `quality`, or `light` on devices too slow for it.
   final String? model;
 
   /// How long separating one part takes now; 0 before any.
@@ -193,7 +195,7 @@ class VocalSeparationState {
   /// How much of the song one part covers.
   final int stepMs;
 
-  /// What [VocalTuning.processor] may be on this phone.
+  /// What [VocalTuning.processor] may be on this device.
   final List<String> processors;
 
   /// How long one part took each tested backend with the open model, in
@@ -201,36 +203,48 @@ class VocalSeparationState {
   /// did not fit in the free memory.
   final Map<String, int> times;
 
-  /// The phone's CPU cores.
+  /// The device's CPU cores.
   final int cores;
   final VocalTuning tuning;
 
   /// The share of the song's time separation takes, in percent; null before
-  /// any part was separated. Above 100 the phone cannot keep up.
+  /// any part was separated. Above 100 the device cannot keep up.
   int? get load =>
       windowMs <= 0 || stepMs <= 0 ? null : (100 * windowMs / stepMs).round();
 }
 
-/// Drives vocal separation over `com.zarz.mornye/vocal_separation`.
-/// Android only; [available] is false elsewhere.
+/// Drives vocal separation over `com.zarz.mornye/vocal_separation`
+/// (Android) or the app's own library (Windows); [available] is false elsewhere.
 class VocalSeparation {
   VocalSeparation._();
 
   static const _channel = MethodChannel('com.zarz.mornye/vocal_separation');
 
   static bool get available =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.windows);
 
-  static Future<VocalSeparationState> state() async {
-    final map = await _channel.invokeMapMethod<Object?, Object?>('state');
-    return VocalSeparationState.fromMap(map ?? const {});
+  static Future<Map<Object?, Object?>> _invoke(
+    String method, [
+    Map<String, Object> arguments = const {},
+  ]) async {
+    if (defaultTargetPlatform == TargetPlatform.windows) {
+      return DesktopVocals.invoke(method, arguments);
+    }
+    return await _channel.invokeMapMethod<Object?, Object?>(
+          method,
+          arguments.isEmpty ? null : arguments,
+        ) ??
+        const {};
   }
+
+  static Future<VocalSeparationState> state() async =>
+      VocalSeparationState.fromMap(await _invoke('state'));
 
   /// Downloads and opens the model; completes when it is ready or failed.
-  static Future<VocalSeparationState> prepare() async {
-    final map = await _channel.invokeMapMethod<Object?, Object?>('prepare');
-    return VocalSeparationState.fromMap(map ?? const {});
-  }
+  static Future<VocalSeparationState> prepare() async =>
+      VocalSeparationState.fromMap(await _invoke('prepare'));
 
   /// Saves [tuning]. A changed overlap reloads the playing song, whose parts
   /// are already cut; the rest applies as it plays.
@@ -238,21 +252,17 @@ class VocalSeparation {
     VocalTuning tuning, {
     required VocalTuning from,
   }) async {
-    final map = await _channel.invokeMapMethod<Object?, Object?>(
-      'setTuning',
-      tuning.toMap(),
-    );
+    final map = await _invoke('setTuning', tuning.toMap());
     _reloadFor(tuning, from);
-    return VocalSeparationState.fromMap(map ?? const {});
+    return VocalSeparationState.fromMap(map);
   }
 
   /// Tests every processor again and sets the tuning to what fits this
-  /// phone now; completes when that is in use.
+  /// device now; completes when that is in use.
   static Future<VocalSeparationState> measure({
     required VocalTuning from,
   }) async {
-    final map = await _channel.invokeMapMethod<Object?, Object?>('measure');
-    final state = VocalSeparationState.fromMap(map ?? const {});
+    final state = VocalSeparationState.fromMap(await _invoke('measure'));
     _reloadFor(state.tuning, from);
     return state;
   }
@@ -263,11 +273,11 @@ class VocalSeparation {
     }
   }
 
-  /// Sets the mix, then moves the playing song to media3 (or back), the only
-  /// engine whose PCM the separation receives.
+  /// Sets the mix, then loads the playing song again through the separation
+  /// (or without it): on media3 on Android, as a `vocals` stream on Windows.
   static Future<void> setMix(int mix) async {
     final clamped = mix.clamp(-100, 100);
-    await _channel.invokeMethod<void>('setMix', {'mix': clamped});
+    await _invoke('setMix', {'mix': clamped});
     playbackVocalSeparation.value = clamped != 0;
   }
 }

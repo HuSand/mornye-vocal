@@ -279,6 +279,9 @@ class _AudioInfoSheetState extends State<_AudioInfoSheet>
         // The deck applies the Windows volume itself in exclusive mode.
         softwareVolume:
             playbackMixGain * (playbackSoftwareOutputGain.value ?? 1),
+        vocalsChanged:
+            playbackVocalSeparation.value &&
+            !playbackVocalSeparationBypassed.value,
         linkDevice: linkSourceName(
           widget.linkSources,
           widget.metadata.filePath,
@@ -689,6 +692,7 @@ class _AudioFacts {
     required this.settings,
     required this.exclusiveStatus,
     required this.softwareVolume,
+    required this.vocalsChanged,
     this.linkDevice,
   });
 
@@ -705,6 +709,7 @@ class _AudioFacts {
   final AppSettings settings;
   final ExclusiveOutputStatus exclusiveStatus;
   final double softwareVolume;
+  final bool vocalsChanged;
 
   /// The paired computer or phone the network song plays from.
   final String? linkDevice;
@@ -956,6 +961,7 @@ class _AudioFacts {
     softwareVolume: softwareVolume,
     lossySource: usb.lossy,
     resampled: usb.outputSampleRate != null,
+    vocalsChanged: vocalsChanged,
   );
 
   bool get _bluetoothFormatUnreported =>

@@ -12,13 +12,13 @@ import 'package:mornye/widgets/slider_value_header.dart';
 
 /// The processor in words; the model reports its runtime's id.
 String vocalProcessorName(String? backend) => switch (backend) {
-  'webgpu-gpu' => 'GPU',
-  'nnapi-npu' || 'qnn-npu' => 'NPU',
+  'webgpu-gpu' || 'directml-gpu' => 'GPU',
+  'nnapi-npu' || 'qnn-npu' || 'directml-npu' => 'NPU',
   _ => 'CPU',
 };
 
 /// How hard leftovers are removed, then the settings that fit separation to
-/// the phone, folded away. The app picks the model and processor on its own
+/// the device, folded away. The app picks the model and processor on its own
 /// until the user does.
 class VocalTuningControls extends StatefulWidget {
   const VocalTuningControls({
@@ -50,13 +50,13 @@ class _VocalTuningControlsState extends State<VocalTuningControls> {
         await VocalSeparation.setTuning(tuning, from: widget.state.tuning),
       );
     } on Exception {
-      // The sheet keeps showing what the phone uses.
+      // The sheet keeps showing what the device uses.
     } finally {
       if (mounted && _draft == tuning) setState(() => _draft = null);
     }
   }
 
-  /// The phone was just tested, so the result is pointed out.
+  /// The device was just tested, so the result is pointed out.
   bool _measured = false;
 
   Future<void> _measure() async {

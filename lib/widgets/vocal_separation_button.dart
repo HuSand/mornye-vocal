@@ -12,7 +12,7 @@ import 'package:mornye/widgets/settings_group.dart';
 import 'package:mornye/widgets/vocal_tuning_controls.dart';
 
 /// Opens the vocal separation sheet from the lyrics, across from the lyrics
-/// options and styled like them; Android only.
+/// options and styled like them; Android and Windows.
 ///
 /// [onSheetChanged] tells the player when the sheet opens and closes, so it
 /// keeps its controls visible meanwhile.
@@ -104,7 +104,7 @@ class _VocalSeparationSheetState extends State<VocalSeparationSheet> {
   double? _dragging;
 
   /// The app forgets the open model when it closes, so a model that is already
-  /// on the phone is opened again once, without asking.
+  /// on the device is opened again once, without asking.
   bool _reopened = false;
 
   @override

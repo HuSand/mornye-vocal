@@ -1211,6 +1211,10 @@ class _PlayerColumn extends StatelessWidget {
                 ),
               ),
             ],
+            if (kind.isSong && VocalSeparation.available) ...[
+              const SizedBox(width: 8),
+              _PlayerVocalsButton(color: colorScheme.onSurface),
+            ],
             const SizedBox(width: 8),
             _ActionDisc(
               child: _PlayerMoreButton(
@@ -1287,18 +1291,19 @@ class _MornyeCoverScaleState extends ConsumerState<_MornyeCoverScale>
   }
 }
 
-/// The translucent disc behind the Favorite and More buttons.
+/// The translucent disc behind the Favorite, Vocals and More buttons.
 class _ActionDisc extends StatelessWidget {
-  const _ActionDisc({required this.child});
+  const _ActionDisc({required this.child, this.lit = false});
 
   final Widget child;
+  final bool lit;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: 26,
     child: ClipOval(
       child: ColoredBox(
-        color: Colors.white.withValues(alpha: 0.14),
+        color: Colors.white.withValues(alpha: lit ? 0.32 : 0.14),
         child: child,
       ),
     ),
@@ -1633,6 +1638,31 @@ Future<void> showDesktopPlayerMoreMenu(
         await deletePlayingSong(context, mediaItem, songFile);
       }
   }
+}
+
+/// Opens the vocals of the playing song; its disc is lit while they are
+/// changed.
+class _PlayerVocalsButton extends StatelessWidget {
+  const _PlayerVocalsButton({required this.color});
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => ValueListenableBuilder(
+    valueListenable: playbackVocalSeparation,
+    builder: (context, separating, _) => _ActionDisc(
+      lit: separating,
+      child: MornyePlaybackButton(
+        key: const ValueKey('desktop-now-playing-vocals'),
+        icon: separating ? CupertinoIcons.mic_fill : CupertinoIcons.mic,
+        tooltip: context.l10n.vocalSeparationTooltip,
+        color: color,
+        iconSize: _actionIconSize,
+        padding: _actionPadding,
+        onPressed: () => showVocalSeparationSheet(context),
+      ),
+    ),
+  );
 }
 
 /// The Favorite disc's neighbour: the playing song's actions.

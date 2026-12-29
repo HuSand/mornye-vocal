@@ -1101,15 +1101,14 @@ void main() {
       }
 
       const button = ValueKey('desktop-now-playing-vocals');
+      await tester.tap(find.byKey(button).hitTestable());
+      await opensAndCloses();
       if (mornye) {
-        expect(find.byKey(button), findsNothing);
         await tester.tap(findAppIcon(CupertinoIcons.ellipsis).hitTestable());
         await settle(tester);
         await tester.tap(find.text('Vocal separation'));
-      } else {
-        await tester.tap(find.byKey(button).hitTestable());
+        await opensAndCloses();
       }
-      await opensAndCloses();
 
       const inLyrics = ValueKey('lyrics-vocal-separation');
       if (find.byKey(inLyrics).hitTestable().evaluate().isEmpty) {

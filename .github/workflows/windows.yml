@@ -1,0 +1,130 @@
+name: Windows
+
+# Builds the Windows app when its code, or the code it shares with Android, changes.
+# The app is kept as an artifact for 7 days; releases do not contain it.
+on:
+  push:
+    branches:
+      - main
+      - 'windows/**'
+    paths:
+      - 'windows/**'
+      - 'lib/**'
+      - 'assets/**'
+      - 'rust_backend/**'
+      - 'third_party/**'
+      - 'patches/flutter/**'
+      - 'pubspec.{yaml,lock}'
+      - '.fvmrc'
+      - 'scripts/*windows*'
+      - 'scripts/fetch_desktop_ffmpeg.sh'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  vocals:
+    name: Vocal separation tests
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build
+        run: |
+          cmake -S windows/vocals -B build/vocals -A x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake --build build/vocals --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build/vocals -C Release --output-on-failure
+
+  app:
+    name: Windows app
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Rust
+        working-directory: rust_backend
+        run: |
+          rustup show
+          rustup target add x86_64-pc-windows-msvc
+
+      - name: Cache Rust build
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+            rust_backend/target
+          key: cargo-windows-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-${{ hashFiles('rust_backend/Cargo.lock') }}
+          restore-keys: cargo-windows-${{ hashFiles('rust_backend/rust-toolchain.toml') }}-
+
+      - name: Build Rust library
+        run: ./scripts/build_rust_backend_windows.ps1 -Target x86_64-pc-windows-msvc
+
+      - name: Fetch FFmpeg
+        shell: bash
+        run: bash scripts/fetch_desktop_ffmpeg.sh windows-x64
+
+      # A version file names a newer engine while the pinned Flutter lacks a desktop fix.
+      - name: Select the Flutter engine
+        shell: bash
+        run: |
+          file="patches/flutter/$(jq -r .flutter .fvmrc)-desktop-engine.version"
+          if [[ -f "$file" ]]; then
+            read -r engine < "$file"
+            echo "FLUTTER_PREBUILT_ENGINE_VERSION=$engine" >> "$GITHUB_ENV"
+          fi
+
+      - name: Set up Flutter
+        run: ./scripts/setup_flutter_windows.ps1
+
+      - name: Cache packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~\AppData\Local\Pub\Cache
+          key: pub-${{ runner.os }}-${{ hashFiles('pubspec.lock') }}
+          restore-keys: pub-${{ runner.os }}-
+
+      - name: Get dependencies
+        run: |
+          flutter pub get
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dart scripts/gen_l10n.dart
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dart scripts/prepare_flutter_sdk.dart
+
+      - name: Build app
+        run: |
+          $commit = git rev-parse --short=8 HEAD
+          flutter build windows --release --target lib/main.dart --dart-define="GIT_COMMIT=$commit"
+
+      - name: Check the build
+        run: |
+          $bundle = 'build\windows\x64\runner\Release'
+          ./scripts/check_windows_bundle.ps1 -BundleDir $bundle -Arch x64
+          if (-not (Test-Path "$bundle\mornye_vocals.dll")) { throw 'mornye_vocals.dll is missing' }
+
+      - name: Upload app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-app
+          path: build/windows/x64/runner/Release
+          if-no-files-found: error
+          retention-days: 7

@@ -152,6 +152,12 @@ endif()
 install(FILES "${MORNYE_DESKTOP_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
+# Vocal separation. The app loads it with dart:ffi, so nothing links it.
+add_subdirectory(vocals)
+add_dependencies(${BINARY_NAME} mornye_vocals)
+install(TARGETS mornye_vocals RUNTIME DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
 # mornye.exe and mornye_desktop.dll link the Visual C++ runtime dynamically.
 # Deploy it app-local, next to them, so the installer and the portable zip run
 # on PCs without the Visual C++ Redistributable.

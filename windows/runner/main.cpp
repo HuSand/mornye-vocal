@@ -15,13 +15,13 @@
 namespace {
 
 // Per user session, so two signed-in users each get their own instance.
-constexpr wchar_t kSingleInstanceMutex[] = L"Local\\com.zarz.mornye.instance";
+constexpr wchar_t kSingleInstanceMutex[] = L"Local\\com.zarz.mornye.vocal.instance";
 
 HWND FindInstanceWindow() {
   HWND window = nullptr;
   // A second file-manager launch can arrive before the first window exists.
   for (int attempt = 0; attempt < 50 && window == nullptr; ++attempt) {
-    window = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Mornye");
+    window = ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"Mornye Vocal");
     if (window == nullptr) ::Sleep(100);
   }
   return window;
@@ -75,7 +75,8 @@ void SetUserRegistryString(const wchar_t* key, const wchar_t* name,
 
 // The installer registers mornye://, but a portable copy has no installer,
 // so the browser could not hand an extension callback back to it. Points
-// the per-user handler at this executable unless it already does.
+// the per-user handler at this executable unless it already does, or the
+// official Mornye is installed and has it.
 void RegisterUrlScheme() {
   wchar_t path[MAX_PATH];
   const DWORD length = ::GetModuleFileNameW(nullptr, path, MAX_PATH);
@@ -87,9 +88,15 @@ void RegisterUrlScheme() {
   DWORD size = sizeof(current);
   if (::RegGetValueW(HKEY_CURRENT_USER, kUrlCommandKey, nullptr,
                      RRF_RT_REG_SZ, nullptr, current,
-                     &size) == ERROR_SUCCESS &&
-      ::_wcsicmp(current, command.c_str()) == 0) {
-    return;
+                     &size) == ERROR_SUCCESS) {
+    if (::_wcsicmp(current, command.c_str()) == 0) return;
+    const std::wstring other(current);
+    const size_t end = other.find(L'"', 1);
+    if (other[0] == L'"' && end != std::wstring::npos &&
+        ::GetFileAttributesW(other.substr(1, end - 1).c_str()) !=
+            INVALID_FILE_ATTRIBUTES) {
+      return;
+    }
   }
   SetUserRegistryString(kUrlSchemeKey, nullptr, L"URL:Mornye Protocol");
   SetUserRegistryString(kUrlSchemeKey, L"URL Protocol", L"");
@@ -189,7 +196,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   FlutterWindow window(project);
   Win32Window::Point origin(10, 10);
   Win32Window::Size size(1280, 800);
-  if (!window.Create(L"Mornye", origin, size)) {
+  if (!window.Create(L"Mornye Vocal", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

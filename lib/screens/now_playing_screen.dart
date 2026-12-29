@@ -2021,7 +2021,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     );
   }
 
-  /// Vocal separation, across from the lyrics options; null off Android.
+  /// Vocal separation, across from the lyrics options; null where it cannot
+  /// run.
   Widget? _lyricsVocalsButton(ColorScheme colorScheme) =>
       VocalSeparation.available
       ? VocalSeparationButton(

@@ -13,6 +13,7 @@ import 'package:mornye/providers/lyrics_translation_provider.dart';
 import 'package:mornye/providers/music_player_provider.dart';
 import 'package:mornye/providers/runtime_profile_provider.dart';
 import 'package:mornye/services/shell_navigation_service.dart';
+import 'package:mornye/services/vocal_separation.dart';
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/app_tokens.dart';
 import 'package:mornye/theme/material_motion.dart';
@@ -29,6 +30,7 @@ import 'package:mornye/widgets/desktop/desktop_window.dart'
         desktopTitleBarHeightFor,
         desktopWindowFullScreen;
 import 'package:mornye/widgets/lyrics_options_button.dart';
+import 'package:mornye/widgets/vocal_separation_button.dart';
 import 'package:mornye/widgets/mornye_chrome.dart';
 import 'package:mornye/widgets/mornye_player_queue.dart';
 import 'package:mornye/widgets/player_kinds/player_kind_state.dart';
@@ -834,6 +836,9 @@ class _InspectorLyricsState extends ConsumerState<_InspectorLyrics> {
             colorScheme: widget.colorScheme,
             translationOwner: this,
           ),
+          vocals: VocalSeparation.available
+              ? VocalSeparationButton(colorScheme: widget.colorScheme)
+              : null,
         );
 }
 

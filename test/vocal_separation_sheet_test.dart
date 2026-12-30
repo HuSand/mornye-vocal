@@ -286,6 +286,20 @@ void main() {
     expect(find.text('GPU'), findsWidgets);
   }, variant: android);
 
+  for (final (longest, label) in [(null, '2 s'), (3000, '3 s')]) {
+    testWidgets('the longest blend here is $label', (tester) async {
+      if (longest != null) phone['maxOverlapMs'] = longest;
+      final l10n = await open(tester);
+      await tap(tester, find.text(l10n.vocalTuningTitle));
+      final slider = tester.widget<AppSlider>(
+        find.byKey(const ValueKey('vocal-tuning-overlap')),
+      );
+      slider.onChanged!(slider.max);
+      await tester.pump();
+      expect(find.text(label), findsOneWidget);
+    }, variant: android);
+  }
+
   testWidgets('only a changed overlap reloads a song being separated', (
     tester,
   ) async {

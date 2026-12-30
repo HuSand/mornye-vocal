@@ -27,7 +27,8 @@ WindowStream::WindowStream(std::shared_ptr<PcmSource> source, Controls& controls
       rate_(source_->rate()),
       window_frames_(static_cast<int>(
           (int64_t(kFrames) * rate_ + kModelRate - 1) / kModelRate)),
-      overlap_(static_cast<int>(int64_t(rate_) * overlap_ms / 1000)),
+      overlap_(static_cast<int>(std::min<int64_t>(
+          int64_t(rate_) * overlap_ms / 1000, window_frames_ / 2))),
       step_(window_frames_ - overlap_),
       waiting_since_(Clock::now()),
       progress_at_(waiting_since_) {}

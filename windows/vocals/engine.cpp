@@ -553,6 +553,7 @@ std::string Engine::State() {
                                  : model->recent_ms() > 0 ? model->recent_ms()
                                                           : model->last_ms()));
   add("stepMs", std::to_string(tuning.StepMs()));
+  add("maxOverlapMs", std::to_string(kMaxOverlapMs));
   std::string processors, times;
   if (ready) {
     processors = "\"cpu\",\"auto\"";

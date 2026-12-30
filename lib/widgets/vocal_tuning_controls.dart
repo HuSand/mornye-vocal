@@ -369,7 +369,7 @@ class _VocalTuningControlsState extends State<VocalTuningControls> {
         hint: l10n.vocalTuningOverlapHint,
         value: tuning.overlapMs,
         min: 250,
-        max: 2000,
+        max: widget.state.maxOverlapMs,
         step: 250,
         format: (value) => '${seconds.format(value / 1000)} s',
         apply: (value) => tuning.copyWith(overlapMs: value),

@@ -77,6 +77,9 @@ struct Player {
     for (float& value : job.input) value *= share;
     std::vector<float> vocals = std::move(job.input);
     job.input.clear();
+    // The model is wrong at the edges of a window.
+    std::fill_n(vocals.begin(), 2 * edge, 0.0f);
+    std::fill_n(vocals.end() - 2 * edge, 2 * edge, 0.0f);
     stream->Finish(job, std::move(vocals));
     return true;
   }
@@ -95,6 +98,7 @@ struct Player {
   std::shared_ptr<WindowStream> stream;
   std::atomic<int> late{0};
   std::vector<int64_t> windows;
+  int edge = 0;
 };
 
 // The part after the fade from the original to the changed sound.
@@ -199,12 +203,25 @@ const std::vector<std::pair<const char*, std::function<void()>>> kTests = {
        Near(0.05, untouched[0], 1e-6, "no cleanup");
      }},
     {"every overlap keeps the song whole", [] {
-       for (const int overlap : {250, 500, 1000, 2000}) {
+       for (const int overlap : {250, 500, 1000, 2000, kMaxOverlapMs}) {
          Player player(30000, overlap);
          player.controls.mix = -100;
          const auto heard = player.ReadAll(true);
          CheckShare(player.source->samples, heard, 0.5, 2000,
                     "overlap " + std::to_string(overlap));
+       }
+     }},
+    {"the longest blend hides the edges of a window", [] {
+       const int window = kWindowMs + 1;
+       Player player(6 * window, kMaxOverlapMs);
+       player.controls.mix = 100;
+       player.edge = 100;
+       const auto heard = player.ReadAll(true);
+       const auto& song = player.source->samples;
+       Check(heard.size() == song.size(), "wrong length");
+       // The first window has no neighbour before it.
+       for (size_t i = 2000; i < song.size() - 2 * window; ++i) {
+         Near(song[i] * 0.5, heard[i], 0.01, "at " + std::to_string(i));
        }
      }},
     {"the original plays at zero without waiting", [] {
@@ -388,6 +405,12 @@ const std::vector<std::pair<const char*, std::function<void()>>> kTests = {
        Check(fast == fast.Clamped() && slow == slow.Clamped(), "not in range");
        Check(fast.ahead <= slow.ahead, "a slow computer needs more ahead");
        Check(fast.overlap_ms >= slow.overlap_ms, "a fast one can overlap more");
+       Check(fast.overlap_ms == kMaxOverlapMs, "a fast one uses the best blend");
+       for (int64_t ms = 50; ms < 6000; ms += 50) {
+         const Tuning fitted = t.Fitted(ms);
+         Check(fitted.overlap_ms < kMaxOverlapMs || 2 * ms <= fitted.BudgetMs(),
+               "the best blend does not fit into the limit");
+       }
      }},
 };
 

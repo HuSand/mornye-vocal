@@ -21844,7 +21844,7 @@
   "@vocalTuningOverlap": {
     "description": "Slider: how long two separated parts of the song fade into each other"
   },
-  "vocalTuningOverlapHint": "Longer hides the joins better; shorter is less work.",
+  "vocalTuningOverlapHint": "Longer keeps the voice cleaner; shorter is less work.",
   "@vocalTuningOverlapHint": {
     "description": "Hint under the blend slider"
   },

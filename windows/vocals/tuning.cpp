@@ -55,7 +55,7 @@ int Tuning::Threads(int cores) const {
 Tuning Tuning::Clamped() const {
   Tuning t = *this;
   t.max_load = std::clamp(max_load, 20, 95);
-  t.overlap_ms = std::clamp(overlap_ms, 250, 2000);
+  t.overlap_ms = std::clamp(overlap_ms, 250, kMaxOverlapMs);
   t.ahead = std::clamp(ahead, 1, 6);
   t.cpu_threads = std::clamp(cpu_threads, 0, 16);
   t.cleanup = std::clamp(cleanup, 0, 100);
@@ -66,6 +66,12 @@ Tuning Tuning::Fitted(int64_t window_ms) const {
   Tuning t = *this;
   const int64_t load = window_ms * 100 / 4921;
   t.hold = load <= 95;
+  Tuning best = t;
+  best.overlap_ms = kMaxOverlapMs;
+  best.ahead = 2;
+  // Twice the time, as the GPU counts, so the longest blend never costs the
+  // better model its place.
+  if (2 * window_ms <= best.BudgetMs()) return best;
   if (load <= 25) {
     t.overlap_ms = 1000;
     t.ahead = 1;

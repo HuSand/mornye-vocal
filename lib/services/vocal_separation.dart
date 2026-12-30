@@ -127,6 +127,7 @@ class VocalSeparationState {
     this.model,
     this.windowMs = 0,
     this.stepMs = 0,
+    this.maxOverlapMs = 2000,
     this.processors = const [],
     this.times = const {},
     this.cores = 1,
@@ -148,6 +149,7 @@ class VocalSeparationState {
         model: map['model'] as String?,
         windowMs: (map['windowMs'] as num?)?.toInt() ?? 0,
         stepMs: (map['stepMs'] as num?)?.toInt() ?? 0,
+        maxOverlapMs: (map['maxOverlapMs'] as num?)?.toInt() ?? 2000,
         processors: [...?(map['processors'] as List?)?.whereType<String>()],
         times: {
           for (final MapEntry(:key, :value)
@@ -194,6 +196,9 @@ class VocalSeparationState {
 
   /// How much of the song one part covers.
   final int stepMs;
+
+  /// The longest [VocalTuning.overlapMs] here.
+  final int maxOverlapMs;
 
   /// What [VocalTuning.processor] may be on this device.
   final List<String> processors;

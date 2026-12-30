@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -36,6 +37,9 @@ const char* ProcessorId(Processor processor);
 constexpr int64_t kRefused = -1;
 // Milliseconds of song in one window.
 constexpr int kWindowMs = 5921;
+// The longest blend: about half a window, so each moment is heard mostly
+// from the middle of a window. The model is worst at the edges.
+constexpr int kMaxOverlapMs = 3000;
 
 struct Tuning {
   // Null picks the model by speed.
@@ -51,7 +55,9 @@ struct Tuning {
   bool operator==(const Tuning&) const = default;
 
   // Milliseconds of song that one window adds.
-  int StepMs() const { return kWindowMs - overlap_ms; }
+  int StepMs() const {
+    return kWindowMs - std::min(overlap_ms, kWindowMs / 2);
+  }
   int64_t BudgetMs() const { return int64_t(StepMs()) * max_load / 100; }
   float CleanupAmount() const { return 4.0f * cleanup * cleanup / 10000.0f; }
   int Threads(int cores) const;

@@ -50,9 +50,11 @@ Mornye Vocal is an unofficial, modified version of [Mornye](https://github.com/m
 | GPU, DirectML | Windows computers | 0.5 s on an Intel Arc 140V |
 | CPU | All, as the last resort | 5 to 8.5 s on the same phones, slower than the song plays. 2.9 s on a laptop |
 
-Mono and stereo songs can be separated. Dolby and multichannel songs play unchanged. On Android so does bit-perfect output. On Windows separation works in exclusive mode too, but the changed sound is no longer bit-perfect; turn the vocals back to normal and the original file plays again.
+Mono and stereo songs can be separated. Dolby and multichannel songs play unchanged. On Android so does bit-perfect output. On Windows the changed sound is no longer bit-perfect; turn the vocals back to normal and the original file plays again.
 
 ## Install
+
+### Android
 
 Needs Android 7 or newer on a 64-bit ARM phone.
 
@@ -63,7 +65,12 @@ It has its own id, `com.zarz.mornye.vocal`, so it installs next to the official 
 
 ### Windows
 
-Releases hold only the Android app for now. Signed in to GitHub, you can get the Windows app for 64-bit Intel and AMD computers as `windows-app` from the newest green run of the [Windows workflow](https://github.com/HuSand/mornye-vocal/actions/workflows/windows.yml). Unpack it and start `mornye.exe`. It keeps its data apart from the official Mornye.
+Needs a 64-bit Intel or AMD computer.
+
+1. Download the file ending in `windows-x64.zip` from [Releases](https://github.com/HuSand/mornye-vocal/releases/latest).
+2. Unpack it and start `mornye.exe` in it. There is no installer.
+
+The app is not signed, so Windows may warn about an unknown publisher. It keeps its data apart from the official Mornye and from its own folder, so you can replace that folder with a newer version.
 
 > [!NOTE]
 > The update notice inside the app comes from the official Mornye, and its download is the official app without vocal separation. Get updates for this build from [Releases](https://github.com/HuSand/mornye-vocal/releases/latest).
@@ -105,13 +112,13 @@ The APK lands in `build/app/outputs/flutter-apk/app-arm64-v8a-release.apk`. With
 | Workflow | Starts on | Does |
 |---|---|---|
 | [CI](.github/workflows/ci.yml) | Push to `main`, pull request | Finds what changed, then analyzes, tests and builds only those parts |
-| [Windows](.github/workflows/windows.yml) | Push to `main` that changes the app | Tests the vocal separation and builds the Windows app, kept for 7 days |
-| [Release](.github/workflows/release.yml) | Version tag such as `v5.6.1-vocal.1` | Signs the APK that CI built from that commit and publishes it under [Releases](https://github.com/HuSand/mornye-vocal/releases) |
+| [Windows](.github/workflows/windows.yml) | Push to `main` that changes the app | Tests the vocal separation and builds the Windows app, kept for 7 days. Also runs for a release commit |
+| [Release](.github/workflows/release.yml) | Version tag such as `v5.6.1-vocal.1` | Signs the APK that CI built from that commit and publishes it with the Windows app under [Releases](https://github.com/HuSand/mornye-vocal/releases) |
 
 A version is the official version we are based on, plus our own number: `5.6.1-vocal.2` is our second release on Mornye 5.6.1. `pubspec.yaml` keeps the official version. To release:
 
 1. Describe the version in `CHANGELOG.md` under `## 5.6.1-vocal.2 - YYYY-MM-DD`. This becomes the release text.
-2. Commit as `chore(release): 5.6.1-vocal.2`, push to `main` and wait until CI is green.
+2. Commit as `chore(release): 5.6.1-vocal.2`, push to `main` and wait until CI and Windows are green.
 3. Tag that commit: `git tag v5.6.1-vocal.2 && git push origin v5.6.1-vocal.2`.
 
 Release stops with an error when the tag and the version differ, CI is not green for that commit, or the signing key is missing. The key is stored once with `tools/set_signing_secrets.ps1`.

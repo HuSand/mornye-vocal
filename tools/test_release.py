@@ -92,7 +92,8 @@ class ReleaseTest(unittest.TestCase):
     def test_notes(self):
         self.commit('1.1.0-vocal.1', '1.1.0+8')
         text = self.run_command(release.notes)
-        for part in ('- Something new.', '[Mornye 1.1.0]', 'compare/v1.0.0-vocal.1...v1.1.0-vocal.1', 'mornye-v1.1.0-vocal.1-arm64.apk'):
+        for part in ('- Something new.', '[Mornye 1.1.0]', 'compare/v1.0.0-vocal.1...v1.1.0-vocal.1', 'mornye-v1.1.0-vocal.1-arm64.apk',
+                     'mornye-v1.1.0-vocal.1-windows-x64.zip'):
             self.assertIn(part, text)
         self.assertNotIn('- Old.', text)
 

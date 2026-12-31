@@ -91,11 +91,15 @@ def notes():
 ### Downloads
 
 - **Android 7 and newer (arm64)**: `mornye-v{version}-arm64.apk`
-- `SHA256SUMS.txt` holds its checksum
+- **Windows, 64-bit Intel and AMD**: `mornye-v{version}-windows-x64.zip`
+- `SHA256SUMS.txt` holds their checksums
 
 ### Installation
 
-Open the APK on the phone. It installs over an older version of this app and keeps the data. The official Mornye stays untouched next to it.''')
+- **Android**: open the APK on the phone. It installs over an older version of this app and keeps the data.
+- **Windows**: unpack the zip and start `mornye.exe` in it. There is no installer. The app is not signed, so Windows may warn about an unknown publisher. For an update, close the app and unpack the new version into a new folder; settings and data are stored elsewhere and stay.
+
+The official Mornye stays untouched next to it.''')
 
 
 if __name__ == '__main__':

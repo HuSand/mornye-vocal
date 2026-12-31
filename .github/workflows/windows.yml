@@ -1,7 +1,8 @@
 name: Windows
 
 # Builds the Windows app when its code, or the code it shares with Android, changes.
-# The app is kept as an artifact for 7 days; releases do not contain it.
+# The app is kept as an artifact for 7 days. release.yml publishes the one of the commit it releases, and that commit may
+# change only the changelog. When there is none (any more), it calls this workflow.
 on:
   push:
     branches:
@@ -19,13 +20,16 @@ on:
       - 'scripts/*windows*'
       - 'scripts/fetch_desktop_ffmpeg.sh'
       - '.github/workflows/windows.yml'
+      - 'CHANGELOG.md'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-${{ github.ref }}
+  # Called by a release, this is "Release": a push must not cancel that build.
+  group: windows-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 defaults:

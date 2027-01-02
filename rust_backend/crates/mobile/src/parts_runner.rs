@@ -83,14 +83,11 @@ impl Choice {
         }
     }
 
-    /// Whether a processor is good enough. One that was asked for may be
-    /// slower than the main one, which it leaves free.
+    /// Whether a processor is good enough: right, and not slower than the
+    /// main one. One that was asked for may be slower, as it leaves the
+    /// main one free.
     fn passes(self, trial: Trial, main: Trial) -> bool {
-        let least = match self {
-            Self::Best => FAST.max(main.speed),
-            _ => FAST,
-        };
-        trial.likeness >= LIKE && trial.speed >= least
+        trial.likeness >= LIKE && (self != Self::Best || trial.speed >= main.speed)
     }
 }
 
@@ -105,8 +102,6 @@ pub trait PartsRuntime: Send + Sync {
     fn open(&self, processor: PartsProcessor, graph: String) -> Option<Arc<dyn PartsRunner>>;
 }
 
-/// Seconds of a song in one second that a processor has to reach.
-const FAST: f64 = 2.0;
 /// How far its mistakes have to be below the parts, in decibels.
 const LIKE: f64 = 30.0;
 /// Below this the main processor cannot keep up, and songs wait.
@@ -737,7 +732,6 @@ mod tests {
     fn only_a_fast_and_right_processor_passes() {
         for (main, gpu) in [
             (trial(1.0, 0.0), trial(8.0, 12.0)),
-            (trial(1.0, 0.0), trial(1.5, 60.0)),
             (trial(9.0, 0.0), trial(8.0, 60.0)),
             (
                 trial(1.0, 0.0),
@@ -752,6 +746,16 @@ mod tests {
             assert!(desk.best(&model, Choice::Best).is_none());
             assert_eq!(fake.opened.load(Ordering::Relaxed), 0);
         }
+    }
+
+    #[test]
+    fn a_slow_processor_is_better_than_a_slower_one() {
+        let (slow, slower) = (trial(0.9, 60.0), trial(0.5, 0.0));
+        assert!(Choice::Best.passes(slow, slower));
+        assert!(!Choice::Best.passes(slow, trial(1.0, 0.0)));
+        // Somebody who asks for it gets it.
+        assert!(Choice::Neural.passes(slow, trial(5.0, 0.0)));
+        assert!(!Choice::Neural.passes(trial(9.0, 12.0), slower));
     }
 
     #[test]

@@ -567,7 +567,7 @@ impl Work<'_> {
             if hurry {
                 made += seconds;
                 busy += started.elapsed().as_secs_f64();
-                if pieces >= 2 && made > PIECE && busy > made * 0.8 {
+                if pieces >= 2 && made > PIECE && busy > made {
                     let mut song = self.session.song();
                     (song.slow, song.bare) = (true, true);
                 } else if made > PIECE * 2.0 {

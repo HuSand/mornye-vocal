@@ -227,7 +227,7 @@ class _SongMixerSettingsPageState extends ConsumerState<SongMixerSettingsPage> {
             context.tokens.gapXl,
           ),
           child: Text(
-            l10n.songPartsNote,
+            l10n.songPartsAnyDevice,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),

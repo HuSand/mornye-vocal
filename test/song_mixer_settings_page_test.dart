@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -231,7 +233,7 @@ void main() {
     expect(processor, findsNothing);
   });
 
-  testWidgets('a device too slow for the model has nothing to choose', (
+  testWidgets('a device that cannot run the model has nothing to choose', (
     tester,
   ) async {
     await show(tester, fast: false);
@@ -246,11 +248,13 @@ void main() {
     expect(builtInRow, findsNothing);
     expect(splitPicture(tester), isTrue);
 
-    // A device that turns out too slow is told so, and not asked again.
-    bench.passing = false;
+    // A model that does not run here is told so, and does not stay.
+    bench.trying = Completer();
     await tester.tap(find.byTooltip('Download'));
     await turn(tester);
     store.arriving!.complete();
+    await turn(tester);
+    bench.trying!.completeError(StateError('no memory'));
     await turn(tester);
     expect(find.byType(SnackBar), findsOneWidget);
     expect(store.path, isNull);

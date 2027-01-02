@@ -947,7 +947,7 @@ internal class SongMixer(
         busy += ms
         made += count
         tries++
-        if (tries >= 2 && busy > made * 800 / rate) return true
+        if (tries >= 2 && busy > made * 1000 / rate) return true
         if (made > rate * 26L) {
             busy /= 2
             made /= 2

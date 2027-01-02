@@ -9,6 +9,7 @@ What this build adds to the official Mornye. Each version here becomes the text 
 - **Everything from the official Mornye 5.6.7**, such as the mixer for vocals, drums, bass and the rest, lyrics word by word, and players and lock screens you put together yourself. [Full list](https://github.com/mornyeapp/Mornye/blob/v5.6.7/CHANGELOG.md).
 - **The official mixer runs on the NPU and the GPU.** The official app takes songs apart on the processor only. This version also tries the NPU of a Snapdragon phone, the GPU of any Android phone, and the NPU and the GPU on Windows, and uses one only when it is faster and sounds the same. Without one, it works as in the official app.
 - **Choose the processor.** The settings of the mixer have a new choice: Auto, NPU, GPU or CPU. It also works while a song plays. When the device cannot use your choice, the CPU does the work.
+- **No speed limit.** The official app refuses the mixer on devices that are not fast enough. This version lets every device with about 6 GB of memory try. On a device slower than the song itself, the song plays whole.
 
 ### Changed
 

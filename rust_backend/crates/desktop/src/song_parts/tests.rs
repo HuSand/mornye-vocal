@@ -354,7 +354,7 @@ fn a_busy_computer_does_not_start_over() {
 
 #[test]
 fn only_two_slow_pieces_make_a_slow_computer() {
-    let (server, id, _url, _) = open(Duration::from_millis(6500), 0.0);
+    let (server, id, _url, _) = open(Duration::from_millis(7200), 0.0);
     let session = server.find(id).expect("session");
     let clock = Instant::now();
     let mut state = Value::Null;

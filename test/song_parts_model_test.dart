@@ -129,51 +129,22 @@ void main() {
     expect(await done, isTrue);
   });
 
-  test('a device that is too slow keeps nothing', () async {
-    await prepare();
-    bench.passing = false;
-    final done = expectLater(
-      model().download(),
-      throwsA(isA<SongPartsTooSlow>()),
-    );
-    await pumpEventQueue();
-    store.arriving!.complete();
-    await done;
-    expect(store.path, isNull);
-    expect(state().fits, isFalse);
-    expect(container.read(songPartsSupportedProvider), isFalse);
-    expect(playbackSongPartsModel.value, isNull);
-  });
-
-  test('a busy moment does not make a device slow for good', () async {
-    SharedPreferences.setMockInitialValues({});
-    var speeds = [0.8, 0.9, 3.2];
-    Future<bool> fits() => SongPartsBench(
-      guess: () async => speeds.isEmpty ? 0.8 : speeds.removeAt(0),
-      memory: () async => 8000,
+  test('a slow device may use it too', () async {
+    Future<bool> fits(double speed, {int memory = 8000}) => SongPartsBench(
+      guess: () async => speed,
+      memory: () async => memory,
     ).fits();
-    expect(await fits(), isTrue);
-    speeds = [];
-    expect(await fits(), isTrue, reason: 'It was fast before.');
-
-    // Busy for a whole start of the app.
-    SharedPreferences.setMockInitialValues({});
-    expect(await fits(), isFalse);
-    speeds = [3.2];
-    expect(await fits(), isTrue);
-
-    // Slow every time: not asked any more.
-    SharedPreferences.setMockInitialValues({});
-    speeds = [];
-    for (var start = 0; start < 5; start++) {
-      expect(await fits(), isFalse);
-    }
-    speeds = [3.2];
-    expect(await fits(), isFalse);
-    expect(speeds, hasLength(1));
+    // An earlier version refused this device for good.
+    SharedPreferences.setMockInitialValues({
+      'song_parts_speed_1': 0.0,
+      'song_parts_tries_1': 5,
+    });
+    expect(await fits(0.4), isTrue);
+    expect(await fits(0), isFalse, reason: 'The model does not run there.');
+    expect(await fits(9, memory: 3800), isFalse);
   });
 
-  test('it is not offered to a slow device', () async {
+  test('it is not offered where it cannot run', () async {
     await prepare(fast: false);
     expect(state().fits, isFalse);
     expect(container.read(songPartsSupportedProvider), isFalse);

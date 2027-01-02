@@ -61,11 +61,6 @@ class SongPartsModelState {
   };
 }
 
-/// The device turned out to be slower than guessed; the model is gone again.
-class SongPartsTooSlow implements Exception {
-  const SongPartsTooSlow();
-}
-
 final songPartsModelProvider =
     NotifierProvider<SongPartsModel, SongPartsModelState>(SongPartsModel.new);
 
@@ -176,10 +171,7 @@ class SongPartsModel extends Notifier<SongPartsModelState> {
       });
       _tell(checking: true);
       final downloaded = await _store.installed();
-      if (!await ref.read(songPartsBenchProvider).passes(downloaded!)) {
-        _tell(fits: false);
-        throw const SongPartsTooSlow();
-      }
+      await ref.read(songPartsBenchProvider).tryOut(downloaded!);
       if (_cancelled) throw const _Cancelled();
       path = downloaded;
       if (ref.mounted) {
@@ -187,7 +179,7 @@ class SongPartsModel extends Notifier<SongPartsModelState> {
       }
       return true;
     } catch (_) {
-      // A model that was not tried, or did not pass, is of no use.
+      // A model that could not be tried is of no use.
       await _store.remove();
       if (_cancelled) return false;
       rethrow;

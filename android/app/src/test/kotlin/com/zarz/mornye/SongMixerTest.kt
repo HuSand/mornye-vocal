@@ -452,7 +452,7 @@ class SongMixerTest {
         time = 0
         playing = true
         val song = Song(60)
-        val mixer = mixer(Source(song, delayMs = 6_500, piece = 34 * rate / 5))
+        val mixer = mixer(Source(song, delayMs = 7_500, piece = 34 * rate / 5))
         mixer.set(order(vocals = 0.0))
         mixer.listen(song, 0.0, 10.0)
         assertTrue(mixer.state != SongMixer.State.SLOW)

@@ -33,7 +33,7 @@ Future<void> openSongMixer(
 
 /// What to tell the person about a download that ended with [error].
 String songPartsProblemText(AppLocalizations l10n, Object error) =>
-    error is SongPartsTooSlow ? l10n.songPartsSlow : l10n.songPartsFailed;
+    l10n.songPartsFailed;
 
 /// Offers the model that tells every part of a song apart, and answers
 /// whether it is here in the end. The download goes on without the sheet.

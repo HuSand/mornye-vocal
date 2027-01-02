@@ -23137,5 +23137,9 @@
   "songPartsProcessorHint": "Auto takes the first that is fast and sounds right: NPU, GPU, then CPU. If this device cannot use your choice, the CPU does the work.",
   "@songPartsProcessorHint": {
     "description": "Under the choice of the processor for taking songs apart"
+  },
+  "songPartsAnyDevice": "Your songs never leave this device. If it is slower than the song, the song plays whole.",
+  "@songPartsAnyDevice": {
+    "description": "Under the rows about the model in Settings. Whole: with all of its parts"
   }
 }

@@ -48,10 +48,9 @@ class ClosableClient extends http.BaseClient {
 }
 
 class FakeSongPartsBench extends SongPartsBench {
-  FakeSongPartsBench({this.fast = true, this.passing = true});
+  FakeSongPartsBench({this.fast = true});
 
   bool fast;
-  bool passing;
   Completer<void>? trying;
   final chosen = <String>[];
 
@@ -62,8 +61,5 @@ class FakeSongPartsBench extends SongPartsBench {
   Future<bool> fits() async => fast;
 
   @override
-  Future<bool> passes(String model) async {
-    await trying?.future;
-    return passing;
-  }
+  Future<void> tryOut(String model) async => trying?.future;
 }

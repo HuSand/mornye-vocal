@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:math' as math;
 
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -9,7 +8,6 @@ import 'package:mornye/services/verified_download.dart';
 import 'package:mornye/utils/android_tv.dart';
 import 'package:mornye/utils/logger.dart';
 import 'package:path_provider/path_provider.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 final _log = AppLogger('SongPartsModel');
 
@@ -93,8 +91,8 @@ class SongPartsModelStore {
   }
 }
 
-/// Whether this device takes a song apart much faster than it plays. Only
-/// then is the model offered.
+/// What this device can do with the model. A slow one is not refused: the
+/// listener decides whether it is good enough.
 class SongPartsBench {
   SongPartsBench({
     @visibleForTesting Future<double> Function()? guess,
@@ -106,71 +104,34 @@ class SongPartsBench {
   final Future<int> Function() _readMemory;
   late final Future<double> Function() _guess;
 
-  static const _key = 'song_parts_speed_1';
-  static const _triesKey = 'song_parts_tries_1';
-
-  /// Seconds of a song in one second, as guessed before the download. The
-  /// player needs power to spare: a phone slows down as it gets warm.
-  static const _wanted = 2.5;
-
-  /// The same with the model itself.
-  static const _least = 1.7;
-
-  /// Phones sold with 6 GB report a little less.
+  /// Phones sold with 6 GB report a little less. With less than that the
+  /// system closes the app.
   static const _memory = 5200;
-
-  /// A guess keeps the processor busy for a tenth of a second.
-  static const _rounds = 3;
-  static const _pause = Duration(milliseconds: 300);
-
-  /// How often the app starts before a device counts as slow.
-  static const _starts = 5;
 
   final _jobs = NativeAnalysisRequests();
 
-  /// Remembered once it is certain. A busy moment says little about the
-  /// device: the best of a few rounds counts, and a slow one is asked again
-  /// the next time.
+  /// Whether the model can run here at all, however fast.
   Future<bool> fits() async {
     if (isAndroidTv) return false;
     try {
-      if (await _readMemory() < _memory) return false;
-      final prefs = await SharedPreferences.getInstance();
-      final known = prefs.getDouble(_key);
-      if (known != null) return known >= _wanted;
-      var speed = 0.0;
-      for (var round = 0; round < _rounds && speed < _wanted; round++) {
-        if (round > 0) await Future<void>.delayed(_pause);
-        speed = math.max(speed, await _guess());
-      }
-      final fast = speed >= _wanted;
-      final tries = (prefs.getInt(_triesKey) ?? 0) + 1;
-      if (fast || tries >= _starts) {
-        await prefs.setDouble(_key, speed);
-      } else {
-        await prefs.setInt(_triesKey, tries);
-      }
-      return fast;
+      // The engine guesses no speed where it cannot run.
+      return await _readMemory() >= _memory && await _guess() > 0;
     } catch (error) {
-      _log.w('Could not tell how fast this device is: $error');
+      _log.w('Could not tell whether the model runs here: $error');
       return false;
     }
   }
 
-  /// Whether the [model] is fast enough here, now that it can be tried. The
-  /// best of two: a busy moment says little about the device.
-  Future<bool> passes(String model) async {
-    for (var round = 0; round < 2; round++) {
-      final speed = _speedOf(
-        await _jobs.run('song-parts-speed', {
-          'operation': 'measure_song_parts',
-          'path': model,
-        }),
-      );
-      if (speed >= _least) return true;
-    }
-    await (await SharedPreferences.getInstance()).setDouble(_key, 0);
-    return false;
+  /// Runs the [model] once, which also finds the best processor for it.
+  /// Throws when it does not run.
+  Future<void> tryOut(String model) async {
+    final speed = _speedOf(
+      await _jobs.run('song-parts-speed', {
+        'operation': 'measure_song_parts',
+        'path': model,
+      }),
+    );
+    _log.i('Takes songs apart ${speed.toStringAsFixed(1)} times as fast');
   }
 
   /// Runs the model on this processor from now on: `auto`, `npu`, `gpu` or

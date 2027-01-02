@@ -95,6 +95,14 @@ android {
     }
     packaging {
         if (discordSdkEnabled) jniLibs.pickFirsts += "**/libdiscord_partner_sdk.so"
+        jniLibs {
+            // Qualcomm's neural processor reads its library from a file, so
+            // native libraries are extracted at install.
+            useLegacyPackaging = true
+            // Every generation of that processor stays in. The older signal
+            // processors run no float models, and WebGPU reaches any GPU.
+            excludes += setOf("**/libQnnDsp*.so", "**/libQnnGpu.so")
+        }
         resources {
             excludes += setOf(
                 "DebugProbesKt.bin",
@@ -332,8 +340,12 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // The root build pins every Media3 module, video_player_android's too.
     implementation("androidx.media3:media3-exoplayer:${rootProject.extra["media3Version"]}")
-    // Takes songs apart on the phone's graphics processor (SongPartsProcessors).
+    // Takes songs apart on the phone's graphics processor, and with Qualcomm's
+    // plugin on the neural one (SongPartsProcessors). The plugin runs on the
+    // QNN runtime it was built with.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
+    implementation("com.qualcomm.qti:onnxruntime-android-qnn:2.9.0")
+    implementation("com.qualcomm.qti:qnn-runtime:2.53.0")
     // NativeDownloadFinalizer imports FFmpegKit APIs directly. The Flutter
     // plugin owns the runtime AAR; compileOnly avoids packaging it twice here.
     compileOnly("com.antonkarpenko:ffmpeg-kit-audio:3.0.1")

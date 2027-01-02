@@ -33,13 +33,14 @@ What this version adds is the speed. The official app works the parts out on the
 
 | Runs on | Devices | Time for 7.8 s of song |
 |---|---|---|
-| GPU, WebGPU | Android phones | 1.2 s on a Snapdragon 8 Elite |
+| NPU, QNN | Android phones with a Snapdragon whose NPU takes the model | 1.3 s on a Snapdragon 8 Elite, in its most frugal mode |
+| GPU, WebGPU | Other Android phones | 1.2 to 1.6 s on a Snapdragon 8 Elite |
 | GPU, DirectML | Windows computers | 0.4 s on an Intel Arc 140V |
 | NPU, DirectML | Windows computers whose NPU takes the model | Not seen yet: the Intel Core Ultra 7 258V's does not |
 | CPU | All, when nothing else is faster | 1.5 s on the same computer |
 
 - **Offline.** The model (84 MB) is downloaded once. After that, songs are taken apart on the device and never sent anywhere.
-- **Nothing to set.** The app picks the processor itself and remembers it.
+- **Nothing to set.** The app picks the processor itself and remembers it. An NPU first prepares the model for itself, which takes about 20 seconds, once.
 - **Only on fast devices.** Like the official app, it offers the model only where the device is fast enough and has the memory for it.
 
 ## Install
@@ -72,8 +73,9 @@ The code is the official one, so its structure stays the same. These parts are o
 | Path | Contents |
 |---|---|
 | [`rust_backend/crates/stems/src/onnx.rs`](rust_backend/crates/stems/src/onnx.rs) | Writes the official model as a graph for other processors |
+| [`rust_backend/crates/stems/src/onnx/neural.rs`](rust_backend/crates/stems/src/onnx/neural.rs) | The same model in five stages that an NPU can run |
 | [`rust_backend/crates/mobile/src/parts_runner.rs`](rust_backend/crates/mobile/src/parts_runner.rs) | Tries the processors and picks one |
-| [`SongPartsProcessors.kt`](android/app/src/main/kotlin/com/zarz/mornye/SongPartsProcessors.kt) | The GPU on Android, through ONNX Runtime |
+| [`SongPartsProcessors.kt`](android/app/src/main/kotlin/com/zarz/mornye/SongPartsProcessors.kt) | The NPU and the GPU on Android, through ONNX Runtime |
 | [`windows/parts/`](windows/parts) | The GPU and the NPU on Windows, through Windows ML |
 | [`tools/`](tools) `*.py`, `*.sh`, `*.ps1` | Releases, signing and updates from the official Mornye |
 | [`.github/`](.github) | CI and releases |

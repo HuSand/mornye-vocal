@@ -4,7 +4,7 @@
 //! need it. They use it from their next piece on, and the processor whenever
 //! there is nothing better.
 use crate::song_parts::{lock, noise, separator, speed, threads};
-use mornye_stems::{Accelerated, ModelError, Precision, Runner, Runners, TakeApart};
+use mornye_stems::{Accelerated, Folded, ModelError, Precision, Runner, Runners, Stage, TakeApart};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
@@ -17,11 +17,28 @@ pub trait PartsRunner: Send + Sync {
     /// The addresses of 32-bit floats, valid during the call: `spectrum` of
     /// 1 x 4 x 2048 x 336 and `sound` of 1 x 2 x 1 x 343980 go in, and
     /// `spectrum_out` of 1 x 16 x 2048 x 336 and `sound_out` of
-    /// 1 x 8 x 1 x 343980 are filled. False when that failed.
+    /// 1 x 8 x 1 x 343980 are filled. For [PartsGraph::Stages] all are 16-bit
+    /// floats, and 336 x 1024 takes the place of 1 x 343980. False when that
+    /// failed.
     fn run(&self, spectrum: u64, sound: u64, spectrum_out: u64, sound_out: u64) -> bool;
 
     /// Frees its memory. Nothing is run after this.
     fn finish(&self);
+}
+
+/// How a processor wants the network.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
+pub enum PartsGraph {
+    /// One ONNX graph in single precision.
+    Full,
+    /// One ONNX graph in half precision.
+    Half,
+    /// Five small ones in half precision, made of what a neural processor
+    /// knows: `<graph>.spectrum_in.onnx`, `.sound_in.onnx`, `.listen.onnx`,
+    /// `.spectrum_out.onnx` and `.sound_out.onnx`. They run in this order, and
+    /// an input takes the output of the same name from a graph before it.
+    Stages,
 }
 
 /// A processor the network can be opened on.
@@ -31,8 +48,7 @@ pub struct PartsProcessor {
     /// With everything that calls for a new test when it changes, such as
     /// the version of its driver.
     pub name: String,
-    /// Whether it wants the network in half precision.
-    pub half: bool,
+    pub graph: PartsGraph,
 }
 
 /// The machine learning runtime of the platform.
@@ -41,7 +57,8 @@ pub trait PartsRuntime: Send + Sync {
     /// The processors worth a try, the most frugal one first.
     fn processors(&self) -> Vec<PartsProcessor>;
 
-    /// Opens the ONNX graph at the path `graph`; None when that fails.
+    /// Opens the ONNX graph at the path `graph`, or the [PartsGraph::Stages]
+    /// that start with it; None when that fails.
     fn open(&self, processor: PartsProcessor, graph: String) -> Option<Arc<dyn PartsRunner>>;
 }
 
@@ -60,7 +77,27 @@ const STRIKES: u32 = 3;
 /// How often a processor may fail before songs stop asking for one.
 const FAILURES: u32 = 3;
 
-struct Opened(Arc<dyn PartsRunner>);
+struct Opened {
+    runner: Arc<dyn PartsRunner>,
+    /// For a runner in stages. Kept, as it takes 33 MB.
+    folded: Option<Mutex<Folded>>,
+}
+
+impl Opened {
+    fn new(runner: Arc<dyn PartsRunner>, graph: PartsGraph) -> Self {
+        let folded = (graph == PartsGraph::Stages).then(Mutex::default);
+        Self { runner, folded }
+    }
+}
+
+/// The address the platform gets.
+fn address<T>(numbers: &[T]) -> u64 {
+    numbers.as_ptr().expose_provenance() as u64
+}
+
+fn address_mut<T>(numbers: &mut [T]) -> u64 {
+    numbers.as_mut_ptr().expose_provenance() as u64
+}
 
 impl Runner for Opened {
     fn run(
@@ -70,18 +107,28 @@ impl Runner for Opened {
         spectrum_out: &mut [f32],
         sound_out: &mut [f32],
     ) -> bool {
-        self.0.run(
-            spectrum.as_ptr().expose_provenance() as u64,
-            sound.as_ptr().expose_provenance() as u64,
-            spectrum_out.as_mut_ptr().expose_provenance() as u64,
-            sound_out.as_mut_ptr().expose_provenance() as u64,
-        )
+        let Some(folded) = &self.folded else {
+            return self.runner.run(
+                address(spectrum),
+                address(sound),
+                address_mut(spectrum_out),
+                address_mut(sound_out),
+            );
+        };
+        let mut folded = lock(folded);
+        folded.fold(spectrum, sound);
+        self.runner.run(
+            address(&folded.spectrum),
+            address(&folded.sound),
+            address_mut(&mut folded.spectrum_out),
+            address_mut(&mut folded.sound_out),
+        ) && folded.unfold(spectrum_out, sound_out)
     }
 }
 
 impl Drop for Opened {
     fn drop(&mut self) {
-        self.0.finish();
+        self.runner.finish();
     }
 }
 
@@ -225,7 +272,7 @@ impl Desk {
             if before.strikes >= STRIKES || (before.done && !Self::passes(before, main)) {
                 continue;
             }
-            let Ok(graph) = graph(model, processor.half) else {
+            let Ok(graph) = write_graph(model, processor.graph) else {
                 continue;
             };
             trials.set(
@@ -235,9 +282,10 @@ impl Desk {
                     ..before
                 },
             );
+            let kind = processor.graph;
             let runner = runtime
                 .open(processor, graph)
-                .map(|runner| Arc::new(Opened(runner)) as Arc<dyn Runner>);
+                .map(|runner| Arc::new(Opened::new(runner, kind)) as Arc<dyn Runner>);
             let after = match &runner {
                 // It may open again later, with more memory to spare.
                 None if before.done => before,
@@ -282,20 +330,37 @@ impl Drop for Done<'_> {
     }
 }
 
-/// The ONNX graph of the model, written the first time.
-fn graph(model: &str, half: bool) -> Result<String, ModelError> {
-    let (kind, precision) = if half {
-        ("half", Precision::Half)
-    } else {
-        ("full", Precision::Full)
+/// The ONNX graph of the model, or the start of its stages, written the first
+/// time.
+fn write_graph(model: &str, graph: PartsGraph) -> Result<String, ModelError> {
+    let (kind, precision) = match graph {
+        PartsGraph::Full => ("full", Precision::Full),
+        PartsGraph::Half => ("half", Precision::Half),
+        PartsGraph::Stages => {
+            let start = format!("{model}.stage");
+            for stage in Stage::ALL {
+                once(&format!("{start}.{}.onnx", stage.name()), |part| {
+                    mornye_stems::write_stage(Path::new(model), part, stage)
+                })?;
+            }
+            return Ok(start);
+        }
     };
     let path = format!("{model}.{kind}.onnx");
-    if !Path::new(&path).exists() {
-        let part = format!("{path}.part");
-        mornye_stems::write_graph(Path::new(model), Path::new(&part), precision)?;
-        std::fs::rename(&part, &path).map_err(|_| ModelError::Processor)?;
-    }
+    once(&path, |part| {
+        mornye_stems::write_graph(Path::new(model), part, precision)
+    })?;
     Ok(path)
+}
+
+/// Writes the file at `path` unless it is there, never half of it.
+fn once(path: &str, write: impl FnOnce(&Path) -> Result<(), ModelError>) -> Result<(), ModelError> {
+    if Path::new(path).exists() {
+        return Ok(());
+    }
+    let part = format!("{path}.part");
+    write(Path::new(&part))?;
+    std::fs::rename(&part, path).map_err(|_| ModelError::Processor)
 }
 
 /// Compares `runner` with the main processor.
@@ -449,10 +514,10 @@ mod tests {
 
     impl PartsRuntime for Fake {
         fn processors(&self) -> Vec<PartsProcessor> {
-            ["npu", "gpu"]
-                .map(|name| PartsProcessor {
+            [("npu", PartsGraph::Stages), ("gpu", PartsGraph::Half)]
+                .map(|(name, graph)| PartsProcessor {
                     name: name.into(),
-                    half: true,
+                    graph,
                 })
                 .into()
         }
@@ -470,6 +535,10 @@ mod tests {
         let model = folder.join("model").to_string_lossy().into_owned();
         let _ = std::fs::remove_file(format!("{model}.trials"));
         std::fs::write(format!("{model}.half.onnx"), "graph").expect("a graph");
+        for stage in Stage::ALL {
+            let path = format!("{model}.stage.{}.onnx", stage.name());
+            std::fs::write(path, "graph").expect("a stage");
+        }
         let mut trials = Trials::read(&model);
         for (name, trial) in known {
             trials.set(name, *trial);
@@ -532,5 +601,41 @@ mod tests {
         assert_eq!(fake.closed.load(Ordering::Relaxed), 1);
         assert!(desk.best(&model).is_none());
         assert_eq!(fake.opened.load(Ordering::Relaxed), 2);
+    }
+
+    /// Gives the first numbers of its inputs back in every part.
+    struct Echo;
+
+    #[allow(unsafe_code)] // Copies between the addresses a platform gets.
+    impl PartsRunner for Echo {
+        fn run(&self, spectrum: u64, sound: u64, spectrum_out: u64, sound_out: u64) -> bool {
+            for (from, to) in [(spectrum, spectrum_out), (sound, sound_out)] {
+                // SAFETY: both are longer than this, as 16-bit floats.
+                unsafe {
+                    std::ptr::with_exposed_provenance::<u16>(from as usize)
+                        .copy_to(std::ptr::with_exposed_provenance_mut(to as usize), 1000);
+                }
+            }
+            true
+        }
+        fn finish(&self) {}
+    }
+
+    #[test]
+    fn a_runner_in_stages_gets_half_precision() {
+        let runner = Opened::new(Arc::new(Echo), PartsGraph::Stages);
+        let spectrum = vec![0.5; mornye_stems::SPECTRUM_SIZE];
+        let sound = vec![-2.0; mornye_stems::SOUND_SIZE];
+        let mut spectrum_out = vec![9.0; mornye_stems::SPECTRUM_OUT_SIZE];
+        let mut sound_out = vec![9.0; mornye_stems::SOUND_OUT_SIZE];
+        assert!(runner.run(&spectrum, &sound, &mut spectrum_out, &mut sound_out));
+        assert_eq!(
+            spectrum_out[..1001],
+            [[0.5; 1000].as_slice(), &[0.0]].concat()
+        );
+        assert_eq!(
+            sound_out[..1001],
+            [[-2.0; 1000].as_slice(), &[0.0]].concat()
+        );
     }
 }

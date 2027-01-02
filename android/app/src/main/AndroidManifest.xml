@@ -39,6 +39,10 @@
          is drawn over other apps. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
+    <!-- Qualcomm's plugin for its neural processor asks for Android 8.1;
+         SongPartsProcessors loads it from Android 12 on. -->
+    <uses-sdk tools:overrideLibrary="ai.onnxruntime.qnnpluginep" />
+
     <application
         android:label="Mornye"
         android:name=".MornyeApplication"
@@ -504,6 +508,12 @@
         <provider
             android:name="ai.onnxruntime.TelemetryInitializer"
             tools:node="remove" />
+
+        <!-- Qualcomm's neural processor is reached through this library of the
+             phone; apps must ask for it since Android 12. -->
+        <uses-native-library
+            android:name="libcdsprpc.so"
+            android:required="false" />
 
     </application>
 

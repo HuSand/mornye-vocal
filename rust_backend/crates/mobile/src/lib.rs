@@ -61,7 +61,9 @@ pub use hires::check_hires_authenticity;
 pub use logging::LogBuffer;
 pub use lyrics::LyricsRequest;
 pub use manager::{ExtensionManager, ExtensionManagerError};
-pub use parts_runner::{PartsProcessor, PartsRunner, PartsRuntime, set_parts_runtime};
+pub use parts_runner::{
+    PartsGraph, PartsProcessor, PartsRunner, PartsRuntime, set_parts_runtime,
+};
 pub use progress::{DownloadProgressSubscription, DownloadState};
 pub use repository::ExtensionRepository;
 pub use song_parts::{SongParts, SongPartsError};

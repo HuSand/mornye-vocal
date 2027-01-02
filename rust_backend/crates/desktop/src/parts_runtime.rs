@@ -1,6 +1,6 @@
 //! Takes songs apart on the graphics card or the NPU, through the machine
 //! learning runtime of Windows. `windows/parts` wraps it in a library.
-use mornye_mobile::{PartsProcessor, PartsRunner, PartsRuntime};
+use mornye_mobile::{PartsGraph, PartsProcessor, PartsRunner, PartsRuntime};
 use std::ffi::{c_char, c_int, c_void};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use windows_sys::Win32::System::LibraryLoader::{
@@ -97,7 +97,10 @@ impl PartsRuntime for WindowsMl {
         };
         PROCESSORS
             .filter_map(|processor| library.name(processor))
-            .map(|name| PartsProcessor { name, half: true })
+            .map(|name| PartsProcessor {
+                name,
+                graph: PartsGraph::Half,
+            })
             .collect()
     }
 

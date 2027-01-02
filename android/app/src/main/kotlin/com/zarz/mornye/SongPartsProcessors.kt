@@ -95,8 +95,11 @@ internal class SongPartsProcessors(private val freeMemory: () -> Long) : PartsRu
     companion object {
         private const val TAG = "SongPartsProcessors"
 
-        /** The network takes up to 1 GB while it runs. */
-        private const val NEEDED_BYTES = 1_200_000_000L
+        /**
+         * The network takes 1.2 GB. The rest stays free for the phone, which
+         * otherwise stops other apps and then this one, as it did with 1.5 GB.
+         */
+        private const val NEEDED_BYTES = 2_500_000_000L
 
         private var offered = false
 

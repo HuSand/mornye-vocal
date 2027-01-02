@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -191,6 +192,30 @@ void main() {
     expect(playbackSongPartsModel.value, isNull);
     expect(playbackSongLevels.value, SongLevels.whole);
     expect(state().fits, isTrue);
+  });
+
+  test('what was made of the model goes with it', () async {
+    final root = await Directory.systemTemp.createTemp('song_parts');
+    addTearDown(() => root.delete(recursive: true));
+    final store = SongPartsModelStore(root: () async => root);
+    await store.remove();
+    final folder = await Directory('${root.path}/song_parts').create();
+    for (final name in [
+      'htdemucs.safetensors',
+      'htdemucs.safetensors.half.onnx',
+      'htdemucs.safetensors.trials',
+      'another',
+    ]) {
+      await File('${folder.path}/$name').writeAsString('made');
+    }
+    expect(await store.installed(), isNotNull);
+
+    await store.remove();
+    expect(await store.installed(), isNull);
+    expect(
+      [await for (final entry in folder.list()) entry.uri.pathSegments.last],
+      ['another'],
+    );
   });
 
   test('one slider for the music gives its parts one level', () async {

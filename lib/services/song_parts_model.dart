@@ -28,13 +28,15 @@ class SongPartsModelStore {
   SongPartsModelStore({Future<Directory> Function()? root})
     : _root = root ?? getApplicationSupportDirectory;
 
+  static const _name = 'htdemucs.safetensors';
+
   final Future<Directory> Function() _root;
   late final Future<File> _file = _open();
 
   Future<File> _open() async {
     final folder = Directory('${(await _root()).path}/song_parts');
     await deletePartialDownloads(folder);
-    return File('${folder.path}/htdemucs.safetensors');
+    return File('${folder.path}/$_name');
   }
 
   /// Where the model is; null while it is not here.
@@ -53,9 +55,23 @@ class SongPartsModelStore {
     progress: progress,
   );
 
+  /// With what was made of it for the other processors of this device.
   Future<void> remove() async {
     final file = await _file;
     if (await file.exists()) await file.delete();
+    final folder = file.parent;
+    if (!await folder.exists()) return;
+    await for (final entry in folder.list()) {
+      if (entry is! File || !entry.uri.pathSegments.last.startsWith(_name)) {
+        continue;
+      }
+      try {
+        await entry.delete();
+      } on FileSystemException catch (error) {
+        // Windows keeps a file that a processor still holds for a moment.
+        _log.w('Left a file of the model: ${error.osError?.message}');
+      }
+    }
   }
 }
 

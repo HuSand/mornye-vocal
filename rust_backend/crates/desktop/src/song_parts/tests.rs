@@ -352,18 +352,42 @@ fn a_busy_computer_does_not_start_over() {
     assert!(waited < 4.5, "{waited}");
 }
 
-#[test]
-fn only_two_slow_pieces_make_a_slow_computer() {
-    let (server, id, _url, _) = open(Duration::from_millis(7200), 0.0);
+/// Plays a song on a computer that needs `takes` for a piece. Returns the
+/// second at which it was told to be too slow.
+fn slow_at(takes: Duration) -> f64 {
+    let (server, id, _url, _) = open(takes, 0.0);
     let session = server.find(id).expect("session");
     let clock = Instant::now();
-    let mut state = Value::Null;
-    while state != "slow" && clock.elapsed() < Duration::from_secs(20) {
+    loop {
         let place = clock.elapsed().as_secs_f64();
         session.reach(place, true, &server.lag);
-        state = session.read(place)["state"].clone();
-        assert!(state != "slow" || place > 12.9, "{place}");
+        if session.read(place)["state"] == "slow" {
+            return place;
+        }
+        assert!(place < 25.0, "never slow");
         std::thread::sleep(Duration::from_millis(50));
     }
-    assert_eq!(state, "slow");
+}
+
+#[test]
+fn only_two_slow_pieces_make_a_slow_computer() {
+    let place = slow_at(Duration::from_millis(7200));
+    assert!(place > 12.9, "{place}");
+}
+
+#[test]
+fn a_computer_that_never_catches_up_is_slow() {
+    let place = slow_at(Duration::from_secs(20));
+    assert!(place > 12.9, "{place}");
+}
+
+#[test]
+fn jumps_make_no_slow_computer() {
+    let (server, id, _url, _) = open(Duration::from_secs(1), 0.0);
+    let session = server.find(id).expect("session");
+    for place in [0.0, 20.0, 40.0, 5.0, 30.0, 50.0] {
+        session.reach(place, true, &server.lag);
+        std::thread::sleep(Duration::from_millis(400));
+        assert_ne!(session.read(place)["state"], "slow");
+    }
 }

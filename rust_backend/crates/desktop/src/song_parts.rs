@@ -36,6 +36,8 @@ const BEHIND: f64 = 15.0;
 const MOST: f64 = 45.0;
 /// With less than this in hand the whole processor helps.
 const HURRY: f64 = 5.0;
+/// The place of a song that plays is told more often than this.
+const JUMP: f64 = 3.0;
 /// A decoded song this much shorter than it should be was cut off.
 const CUT_OFF: f64 = 3.0;
 const BLOCKS: u32 = 20;
@@ -105,6 +107,32 @@ impl Lag {
     }
 }
 
+/// Whether this computer keeps up, judged over the runs of a song.
+#[derive(Default)]
+struct Pace {
+    pieces: u32,
+    made: f64,
+    busy: f64,
+}
+
+impl Pace {
+    /// Counts `busy` seconds of work for `made` seconds of the song, none
+    /// when the song was faster. Returns whether the computer is too slow:
+    /// one slow moment is no verdict.
+    fn is_slow(&mut self, busy: f64, made: f64) -> bool {
+        self.pieces += 1;
+        self.made += made;
+        self.busy += busy;
+        if self.pieces >= 2 && self.busy > self.made {
+            return true;
+        }
+        if self.made > PIECE * 2.0 {
+            (self.made, self.busy) = (self.made / 2.0, self.busy / 2.0);
+        }
+        false
+    }
+}
+
 #[derive(Default)]
 struct Song {
     /// 0 until the song is open.
@@ -124,6 +152,9 @@ struct Song {
     ended: bool,
     failed: bool,
     slow: bool,
+    pace: Pace,
+    /// The run that the playing song left behind, if the last one did.
+    overtaken: Option<u64>,
     /// The song goes on whole: nobody listens to its parts any more, or
     /// they cannot be made.
     bare: bool,
@@ -340,13 +371,22 @@ impl Session {
     /// where the song will be once the first piece is made.
     fn reach(&self, second: f64, ahead: bool, lag: &Lag) -> bool {
         let mut song = self.song();
-        song.playing = second;
+        let before = std::mem::replace(&mut song.playing, second);
         if !song.failed && !song.leads_to(second, ahead) {
-            let lead = if ahead {
+            let mut lead = if ahead {
                 lag.seconds().unwrap_or(0.0)
             } else {
                 0.0
             };
+            // The song played on to here, past all that was made.
+            song.overtaken = None;
+            if ahead && (before..before + JUMP).contains(&second) && second > song.made() {
+                song.overtaken = Some(song.run);
+                if song.made() <= song.start {
+                    // Not even one piece came in that time.
+                    lead = lead.max(second - song.start + song.lead);
+                }
+            }
             song.move_to(second, lead);
         }
         self.changed.notify_all();
@@ -518,7 +558,7 @@ impl Work<'_> {
         lag: &Lag,
     ) -> Result<Left, String> {
         let step = self.rate as usize / 4 * 2;
-        let (mut pieces, mut made, mut busy) = (0, 0.0, 0.0);
+        let mut first = true;
         while let Some((bare, in_hand)) = self.wait_for_room() {
             let Some(parts) = parts.filter(|_| !bare) else {
                 let sound = decoded.read(step).map_err(|error| error.to_string())?;
@@ -545,8 +585,13 @@ impl Work<'_> {
             let started = Instant::now();
             let Some(values) = parts.next(hurry) else {
                 // Stopped for another place or for the whole song.
-                let song = self.session.song();
+                let mut song = self.session.song();
                 if song.run != self.run || song.stopped {
+                    if song.overtaken == Some(self.run)
+                        && song.pace.is_slow(started.elapsed().as_secs_f64(), 0.0)
+                    {
+                        (song.slow, song.bare) = (true, true);
+                    }
                     return Ok(Left::Moved);
                 }
                 if song.bare {
@@ -555,23 +600,17 @@ impl Work<'_> {
                 return Err("no parts came back".into());
             };
             let done = parts.is_done();
-            if pieces == 0 {
+            if std::mem::take(&mut first) {
                 lag.set(clock.elapsed());
             }
-            pieces += 1;
             let seconds = self.hand_out(&values, done, true);
             if done {
                 return Ok(Left::Ended);
             }
-            // One slow moment is no verdict.
             if hurry {
-                made += seconds;
-                busy += started.elapsed().as_secs_f64();
-                if pieces >= 2 && made > PIECE && busy > made {
-                    let mut song = self.session.song();
+                let mut song = self.session.song();
+                if song.pace.is_slow(started.elapsed().as_secs_f64(), seconds) {
                     (song.slow, song.bare) = (true, true);
-                } else if made > PIECE * 2.0 {
-                    (made, busy) = (made / 2.0, busy / 2.0);
                 }
             }
         }

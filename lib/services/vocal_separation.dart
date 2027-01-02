@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:mornye/services/desktop_vocals.dart';
 import 'package:mornye/services/playback_deck.dart';
+import 'package:mornye/services/song_parts.dart';
+import 'package:mornye/utils/logger.dart';
+
+final _log = AppLogger('VocalSeparation');
 
 /// What the user adjusts to fit separation to the device. The native
 /// `VocalTuning` keeps it and holds the same defaults and ranges.
@@ -280,9 +286,28 @@ class VocalSeparation {
 
   /// Sets the mix, then loads the playing song again through the separation
   /// (or without it): on media3 on Android, as a `vocals` stream on Windows.
+  ///
+  /// Only one of this and the song mixer changes a song: the one used last
+  /// puts the other back to the whole song.
   static Future<void> setMix(int mix) async {
     final clamped = mix.clamp(-100, 100);
+    playbackSongLevels.removeListener(_songLevelsChanged);
+    if (clamped != 0) {
+      playbackSongLevels
+        ..value = SongLevels.whole
+        ..addListener(_songLevelsChanged);
+    }
     await _invoke('setMix', {'mix': clamped});
-    playbackVocalSeparation.value = clamped != 0;
+    playbackVocalSeparation.value =
+        clamped != 0 && playbackSongLevels.value == SongLevels.whole;
+  }
+
+  static void _songLevelsChanged() {
+    if (playbackSongLevels.value == SongLevels.whole) return;
+    unawaited(
+      setMix(0).catchError((Object error) {
+        _log.w('The vocals stay changed: $error');
+      }),
+    );
   }
 }

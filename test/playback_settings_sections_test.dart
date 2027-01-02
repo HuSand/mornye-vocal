@@ -172,7 +172,6 @@ void main() {
           [
             l10n.equalizerTitle,
             l10n.playbackTempoTitle,
-            l10n.vocalSeparationTitle,
             l10n.libraryPlaybackNormalization,
             l10n.playbackNormalizationBoost,
             l10n.confirmLoudVolume,

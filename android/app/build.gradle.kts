@@ -95,18 +95,6 @@ android {
     }
     packaging {
         if (discordSdkEnabled) jniLibs.pickFirsts += "**/libdiscord_partner_sdk.so"
-        jniLibs {
-            // The Hexagon NPU reads QNN's skeleton library from a file, so
-            // native libraries are extracted at install.
-            useLegacyPackaging = true
-            // Every Hexagon NPU generation stays in, so each Snapdragon finds
-            // its own. The older DSPs run no float models, and QNN's GPU half
-            // is not needed: WebGPU runs on any vendor's GPU.
-            excludes += setOf(
-                "**/libQnnDsp*.so",
-                "**/libQnnGpu.so",
-            )
-        }
         resources {
             excludes += setOf(
                 "DebugProbesKt.bin",
@@ -344,12 +332,8 @@ dependencies {
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
     // The root build pins every Media3 module, video_player_android's too.
     implementation("androidx.media3:media3-exoplayer:${rootProject.extra["media3Version"]}")
-    // On-device vocal separation (VocalModel): ONNX Runtime with the CPU,
-    // XNNPACK, NNAPI and any GPU through WebGPU. Qualcomm's plugin adds the
-    // Hexagon NPU, and runs on the QNN runtime it was built with.
+    // Takes songs apart on the phone's graphics processor (SongPartsProcessors).
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
-    implementation("com.qualcomm.qti:onnxruntime-android-qnn:2.9.0")
-    implementation("com.qualcomm.qti:qnn-runtime:2.53.0")
     // NativeDownloadFinalizer imports FFmpegKit APIs directly. The Flutter
     // plugin owns the runtime AAR; compileOnly avoids packaging it twice here.
     compileOnly("com.antonkarpenko:ffmpeg-kit-audio:3.0.1")

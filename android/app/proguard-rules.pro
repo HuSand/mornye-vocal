@@ -79,5 +79,5 @@
 -keep,includedescriptorclasses class androidx.media3.decoder.ffmpeg.FfmpegAudioDecoder { *; }
 -keep class androidx.media3.decoder.ffmpeg.FfmpegLibrary { *; }
 
-# ONNX Runtime (vocal separation) binds its Java classes from JNI by name.
+# ONNX Runtime (SongPartsProcessors) binds its Java classes from JNI by name.
 -keep class ai.onnxruntime.** { *; }

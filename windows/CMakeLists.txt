@@ -152,12 +152,6 @@ endif()
 install(FILES "${MORNYE_DESKTOP_LIBRARY}" DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
-# Vocal separation. The app loads it with dart:ffi, so nothing links it.
-add_subdirectory(vocals)
-add_dependencies(${BINARY_NAME} mornye_vocals)
-install(TARGETS mornye_vocals RUNTIME DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
-  COMPONENT Runtime)
-
 # Takes songs apart on the graphics card or the NPU. The Rust backend loads it.
 add_subdirectory(parts)
 add_dependencies(${BINARY_NAME} mornye_parts)

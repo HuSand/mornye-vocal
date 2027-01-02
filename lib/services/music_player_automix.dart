@@ -301,11 +301,7 @@ class _MusicAutoMix {
         cacheKey: next.isContentUri ? next.source : null,
       );
       if (!_current(generation)) return;
-      // With vocal separation the effect deck starts over with a wait for its
-      // vocals at every seek, so it can never be aligned; it only delayed the
-      // mix. The ordinary crossfade plays instead.
-      if ((options.hasEffects || plan.assisted) &&
-          !playbackVocalSeparation.value) {
+      if (options.hasEffects || plan.assisted) {
         effectTail = await renderer.render(
           currentPath,
           start: plan.start,

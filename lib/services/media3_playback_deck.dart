@@ -82,7 +82,6 @@ class Media3PlaybackDeck extends ChannelPlaybackDeck
     playbackSongLevels.addListener(_songPartsChanged);
     playbackSongLevelsArmed.addListener(_songPartsChanged);
     playbackSongPartsModel.addListener(_songPartsChanged);
-    playbackVocalSeparation.addListener(_songPartsChanged);
   }
 
   static const _channel = MethodChannel('com.zarz.mornye/media3_player');
@@ -596,7 +595,6 @@ class Media3PlaybackDeck extends ChannelPlaybackDeck
     playbackSongLevels.removeListener(_songPartsChanged);
     playbackSongLevelsArmed.removeListener(_songPartsChanged);
     playbackSongPartsModel.removeListener(_songPartsChanged);
-    playbackVocalSeparation.removeListener(_songPartsChanged);
     _equalizerTimer?.cancel();
     reportEqualizerError(playerId, null);
     _next = null;
@@ -652,7 +650,6 @@ class Media3EngineDeck extends SwitchingPlaybackDeck implements SongPartsDeck {
     playbackSongLevels.addListener(_partsChanged);
     playbackSongLevelsArmed.addListener(_partsChanged);
     playbackSongPartsModel.addListener(_partsChanged);
-    playbackVocalSeparation.addListener(_partsChanged);
   }
 
   final _codecHints = <String, String>{};
@@ -673,11 +670,10 @@ class Media3EngineDeck extends SwitchingPlaybackDeck implements SongPartsDeck {
   /// owns the file leases and what it prepared for the next song.
   Future<void> Function(Future<void> Function(String? path) open)? openAgain;
 
-  static bool get _needsParts {
-    final order = currentSongPartsOrder();
-    return order.model != null &&
-        (order.armed || order.levels != SongLevels.whole);
-  }
+  static bool get _needsParts =>
+      playbackSongPartsModel.value != null &&
+      (playbackSongLevelsArmed.value ||
+          playbackSongLevels.value != SongLevels.whole);
 
   /// Whether media3 could play [source] through the ordinary output.
   bool _canTakeApart(DeckSource? source) =>
@@ -766,7 +762,6 @@ class Media3EngineDeck extends SwitchingPlaybackDeck implements SongPartsDeck {
     playbackSongLevels.removeListener(_partsChanged);
     playbackSongLevelsArmed.removeListener(_partsChanged);
     playbackSongPartsModel.removeListener(_partsChanged);
-    playbackVocalSeparation.removeListener(_partsChanged);
     openAgain = null;
     return super.dispose();
   }
@@ -961,9 +956,6 @@ class Media3EngineDeck extends SwitchingPlaybackDeck implements SongPartsDeck {
   @override
   String get switchName => 'media3 engine';
 
-  /// A change applies as the next source loads: a SAF song's descriptor
-  /// lease is closed by then, so the music player reloads the song itself
-  /// when vocal separation changes.
   @override
   bool get reloadsOnChange => false;
 
@@ -972,15 +964,11 @@ class Media3EngineDeck extends SwitchingPlaybackDeck implements SongPartsDeck {
 
   @override
   bool wantsAlternate(DeckSource? source) {
-    final wanted = source is _MixerFile
-        ? source.mixer == AndroidMixer.compatibility &&
-              Media3PlaybackDeck.isAvailable
-        : _wantsMedia3(source) || (source != null && _takesForParts(source));
-    if (source != null) {
-      playbackVocalSeparationBypassed.value =
-          playbackVocalSeparation.value && !wanted;
+    if (source is _MixerFile) {
+      return source.mixer == AndroidMixer.compatibility &&
+          Media3PlaybackDeck.isAvailable;
     }
-    return wanted;
+    return _wantsMedia3(source) || (source != null && _takesForParts(source));
   }
 
   /// Whether [source] belongs on media3, its parts aside.
@@ -988,7 +976,6 @@ class Media3EngineDeck extends SwitchingPlaybackDeck implements SongPartsDeck {
     // Media3 hands surround to the spatializer; no direct output takes it.
     final surround = source != null && _surroundSources[source] != null;
     return (playbackMedia3Engine.value ||
-            playbackVocalSeparation.value ||
             surround ||
             (source != null &&
                 ((_softwareDecoderSources[source] ?? false) ||

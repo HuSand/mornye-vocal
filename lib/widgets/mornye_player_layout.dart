@@ -69,7 +69,6 @@ class MornyePlayerLayout extends ConsumerWidget {
     required this.lyricsOptionsOpen,
     required this.lyricsBuilder,
     required this.lyricsOptions,
-    this.lyricsVocals,
     required this.onPageChanged,
     required this.onTrackNavigation,
     required this.onMoreActions,
@@ -106,9 +105,6 @@ class MornyePlayerLayout extends ConsumerWidget {
   final bool lyricsOptionsOpen;
   final Widget Function(bool showOptions) lyricsBuilder;
   final Widget? lyricsOptions;
-
-  /// Vocal separation, in the lyrics options' row at the other corner.
-  final Widget? lyricsVocals;
   final ValueChanged<int> onPageChanged;
   final Future<void> Function(BuildContext, MediaItem) onTrackNavigation;
   final Future<void> Function(BuildContext, MediaItem, Rect?) onMoreActions;
@@ -465,7 +461,6 @@ class MornyePlayerLayout extends ConsumerWidget {
           final landscapeHeader = headerAt(tablet ? 0 : 1);
           final landscapeLyrics = lyricsBuilder(true);
           final landscapeLyricsOptions = showLyrics ? lyricsOptions : null;
-          final landscapeLyricsVocals = showLyrics ? lyricsVocals : null;
           final landscapeQueue = MornyePlayerQueue(colorScheme: colorScheme);
           final landscapeControls = controls();
           final landscapeVolume = showVolume
@@ -497,7 +492,6 @@ class MornyePlayerLayout extends ConsumerWidget {
                 header: landscapeHeader,
                 lyrics: landscapeLyrics,
                 lyricsOptions: landscapeLyricsOptions,
-                lyricsVocals: landscapeLyricsVocals,
                 queue: landscapeQueue,
                 controls: landscapeControls,
                 volume: landscapeVolume,
@@ -527,9 +521,6 @@ class MornyePlayerLayout extends ConsumerWidget {
 
         final options = showLyrics && lyricsOptions != null
             ? hideControls(lyricsOptions!)
-            : null;
-        final vocals = showLyrics && lyricsVocals != null
-            ? hideControls(lyricsVocals!)
             : null;
         Widget content() => TweenAnimationBuilder<double>(
           tween: Tween(begin: 0, end: compactStage || short ? 1 : 0),
@@ -571,19 +562,6 @@ class MornyePlayerLayout extends ConsumerWidget {
                       switchInCurve: motion.curve,
                       switchOutCurve: motion.leaving,
                       child: options ?? const SizedBox.shrink(key: ValueKey(0)),
-                    ),
-                  ),
-                ),
-              if (lyricsVocals != null)
-                LayoutId(
-                  id: _PlayerHeaderSlot.lyricsVocals,
-                  child: IgnorePointer(
-                    ignoring: vocals == null,
-                    child: AnimatedSwitcher(
-                      duration: motion.duration,
-                      switchInCurve: motion.curve,
-                      switchOutCurve: motion.leaving,
-                      child: vocals ?? const SizedBox.shrink(key: ValueKey(0)),
                     ),
                   ),
                 ),
@@ -933,7 +911,7 @@ class _PlayingMarquee extends ConsumerWidget {
   );
 }
 
-enum _PlayerHeaderSlot { stage, header, controls, lyricsOptions, lyricsVocals }
+enum _PlayerHeaderSlot { stage, header, controls, lyricsOptions }
 
 /// Keep one live header throughout the cover/lyrics/queue transition. Measuring
 /// it at its current width also accommodates accessibility text sizes without
@@ -1022,21 +1000,6 @@ class _PlayerHeaderLayout extends MultiChildLayoutDelegate {
               ? _mornyeContentInset
               : size.width - options.width - _mornyeContentInset,
           contentHeight - options.height - 8,
-        ),
-      );
-    }
-    if (hasChild(_PlayerHeaderSlot.lyricsVocals)) {
-      final vocals = layoutChild(
-        _PlayerHeaderSlot.lyricsVocals,
-        BoxConstraints.loose(size),
-      );
-      positionChild(
-        _PlayerHeaderSlot.lyricsVocals,
-        Offset(
-          rtl
-              ? size.width - vocals.width - _mornyeContentInset
-              : _mornyeContentInset,
-          contentHeight - vocals.height - 8,
         ),
       );
     }

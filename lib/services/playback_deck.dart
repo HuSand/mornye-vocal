@@ -73,26 +73,6 @@ final playbackExclusiveOutput = ValueNotifier<bool>(false);
 /// outputs, which stay on audioplayers. A change applies from the next song.
 final playbackMedia3Engine = ValueNotifier<bool>(false);
 
-/// Android: true while vocal separation changes the mix. Only media3 hands
-/// its PCM to the separation, so `Media3EngineDeck` loads songs on media3
-/// meanwhile, whatever [playbackMedia3Engine] says, and the music player
-/// reloads the playing song where it stands on each change. Sources for the
-/// native USB and AAudio outputs stay there
-/// ([playbackVocalSeparationBypassed]).
-///
-/// Windows: `MediaKitPlaybackDeck` opens songs through `windows/vocals`
-/// meanwhile, and the reload is the same.
-final playbackVocalSeparation = ValueNotifier<bool>(false);
-
-/// Raised when a vocal separation setting needs the playing song
-/// loaded again, as [playbackVocalSeparation] does when it changes.
-final playbackVocalSeparationRevision = ValueNotifier<int>(0);
-
-/// True while [playbackVocalSeparation] is on but the playing song cannot
-/// be separated, so its vocals stay unchanged: on Android it needs an output
-/// media3 cannot drive, on Windows it could not be decoded for it.
-final playbackVocalSeparationBypassed = ValueNotifier<bool>(false);
-
 /// Android: the `skipSilence` setting while [playbackMedia3Engine] is on and
 /// AutoMix is off. media3 decks jump over silent passages while it is true;
 /// audioplayers decks ignore it.

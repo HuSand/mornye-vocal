@@ -48,7 +48,6 @@ class PlayerLyricsSection extends ConsumerWidget {
     required this.isActive,
     this.animateWords = true,
     this.options,
-    this.vocals,
     this.onShareLyrics,
   });
 
@@ -60,9 +59,6 @@ class PlayerLyricsSection extends ConsumerWidget {
 
   /// Its corner button, which stays while songs and their lyrics change.
   final Widget? options;
-
-  /// Vocal separation, at the other bottom corner from [options].
-  final Widget? vocals;
 
   /// Long-pressing lyrics opens sharing, preselecting a timed line.
   final ValueChanged<LyricLine?>? onShareLyrics;
@@ -131,12 +127,6 @@ class PlayerLyricsSection extends ConsumerWidget {
                   end: context.isMornye ? mornyeLyricsContentInset : 24,
                   bottom: 8,
                   child: options,
-                ),
-              if (vocals != null)
-                PositionedDirectional(
-                  start: context.isMornye ? mornyeLyricsContentInset : 24,
-                  bottom: 8,
-                  child: vocals!,
                 ),
             ],
           ),
@@ -343,7 +333,7 @@ class PlayerLyricsSection extends ConsumerWidget {
         builder: (context, constraints) => Padding(
           padding: EdgeInsets.only(
             bottom:
-                (options != null || vocals != null) &&
+                options != null &&
                     constraints.maxHeight - above < _dockOptionsBelow &&
                     materialWideLayout(context)
                 ? kMinInteractiveDimension + 16
@@ -361,7 +351,7 @@ class PlayerLyricsSection extends ConsumerWidget {
             24,
             16 + above,
             24,
-            options == null && vocals == null ? 32 : 80,
+            options == null ? 32 : 80,
           ),
           sliver: SliverMainAxisGroup(
             slivers: [

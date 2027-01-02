@@ -31,7 +31,6 @@ AudioBitPerfectStatus audioBitPerfectStatus({
   double usbSoftwareDb = 0,
   bool lossySource = false,
   bool resampled = false,
-  bool vocalsChanged = false,
 }) {
   if (directActive) {
     if (lossySource) return AudioBitPerfectStatus.lossySource;
@@ -41,7 +40,6 @@ AudioBitPerfectStatus audioBitPerfectStatus({
         : AudioBitPerfectStatus.processed;
   }
   if (!exclusiveActive) return AudioBitPerfectStatus.systemMixed;
-  if (vocalsChanged) return AudioBitPerfectStatus.processed;
   if ([
     normalizationGain,
     tempo,

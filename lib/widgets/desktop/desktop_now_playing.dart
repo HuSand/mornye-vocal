@@ -25,9 +25,7 @@ import 'package:mornye/providers/song_lyrics_offset_provider.dart';
 import 'package:mornye/screens/equalizer_screen.dart';
 import 'package:mornye/screens/lyrics_share_screen.dart';
 import 'package:mornye/screens/player_look/player_looks_page.dart';
-import 'package:mornye/services/playback_deck.dart'
-    show playbackTempoSupport, playbackVocalSeparation;
-import 'package:mornye/services/vocal_separation.dart';
+import 'package:mornye/services/playback_deck.dart' show playbackTempoSupport;
 import 'package:mornye/theme/app_motion.dart';
 import 'package:mornye/theme/cover_palette.dart' show CoverSourceColorBuilder;
 import 'package:mornye/theme/mornye_theme.dart';
@@ -72,7 +70,6 @@ import 'package:mornye/widgets/player_next_artwork_prewarmer.dart';
 import 'package:mornye/widgets/playback_source_label.dart';
 import 'package:mornye/widgets/playback_gain_sheet.dart';
 import 'package:mornye/widgets/playback_tempo_sheet.dart';
-import 'package:mornye/widgets/vocal_separation_button.dart';
 import 'package:mornye/widgets/player_playback_controls.dart';
 import 'package:mornye/widgets/player_track_crossfade.dart';
 import 'package:mornye/widgets/player_volume_control.dart';
@@ -844,8 +841,6 @@ class _DesktopNowPlayingState extends ConsumerState<DesktopNowPlaying> {
                             !mornye &&
                             _holdsBothPanes(MediaQuery.sizeOf(context));
                       }
-                      // The narrowest window holds the buttons side by side.
-                      final gap = MediaQuery.widthOf(context) < 400 ? 0.0 : 4.0;
                       return Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -885,25 +880,7 @@ class _DesktopNowPlayingState extends ConsumerState<DesktopNowPlaying> {
                                         ),
                               onPressed: () => showPlaybackTempoSheet(context),
                             ),
-                            SizedBox(width: gap),
-                          ],
-                          if (!mornye &&
-                              kind.isSong &&
-                              VocalSeparation.available) ...[
-                            ValueListenableBuilder(
-                              valueListenable: playbackVocalSeparation,
-                              builder: (context, separating, _) => _RoundButton(
-                                key: const ValueKey(
-                                  'desktop-now-playing-vocals',
-                                ),
-                                tooltip: context.l10n.vocalSeparationTooltip,
-                                icon: Icons.mic_none_rounded,
-                                selected: separating,
-                                onPressed: () =>
-                                    showVocalSeparationSheet(context),
-                              ),
-                            ),
-                            SizedBox(width: gap),
+                            const SizedBox(width: 4),
                           ],
                           if (!mornye) ...[
                             _RoundButton(
@@ -920,7 +897,7 @@ class _DesktopNowPlayingState extends ConsumerState<DesktopNowPlaying> {
                                   ),
                               onPressed: () => showPlaybackGainSheet(context),
                             ),
-                            SizedBox(width: gap),
+                            const SizedBox(width: 4),
                           ],
                           // The narrowest window has no room for one more;
                           // the player bar has it too.
@@ -958,7 +935,7 @@ class _DesktopNowPlayingState extends ConsumerState<DesktopNowPlaying> {
                               onPressed: () =>
                                   _toggleLyrics(shownPanel(context)),
                             ),
-                            SizedBox(width: mornye ? 1.5 : gap),
+                            SizedBox(width: mornye ? 1.5 : 4),
                           ],
                           upNext!,
                         ],
@@ -1111,8 +1088,7 @@ class _DesktopNowPlayingState extends ConsumerState<DesktopNowPlaying> {
   static const _detailsHeight = 340.0;
 
   /// The Material panel buttons' card with its margins.
-  static double get _panelButtonsWidth =>
-      VocalSeparation.available ? 334.0 : 280.0;
+  static const _panelButtonsWidth = 280.0;
 
   /// Whether a Material window holds the player and a panel side by side; a
   /// smaller one shows one at a time and rests on the player.
@@ -1322,9 +1298,6 @@ class _DesktopNowPlayingState extends ConsumerState<DesktopNowPlaying> {
                       colorScheme: colorScheme,
                       translationOwner: this,
                     ),
-                    vocals: VocalSeparation.available
-                        ? VocalSeparationButton(colorScheme: colorScheme)
-                        : null,
                   ),
                 ),
               ),
@@ -1656,10 +1629,6 @@ class _PlayerColumn extends StatelessWidget {
               ),
             ),
           ],
-          if (kind.isSong && VocalSeparation.available) ...[
-            const SizedBox(width: 8),
-            _PlayerVocalsButton(color: colorScheme.onSurface),
-          ],
           const SizedBox(width: 8),
           _ActionDisc(
             child: _PlayerMoreButton(
@@ -1734,19 +1703,18 @@ class _MornyeCoverScaleState extends ConsumerState<_MornyeCoverScale>
   }
 }
 
-/// The translucent disc behind the Favorite, Vocals and More buttons.
+/// The translucent disc behind the Favorite and More buttons.
 class _ActionDisc extends StatelessWidget {
-  const _ActionDisc({required this.child, this.lit = false});
+  const _ActionDisc({required this.child});
 
   final Widget child;
-  final bool lit;
 
   @override
   Widget build(BuildContext context) => SizedBox.square(
     dimension: 26,
     child: ClipOval(
       child: ColoredBox(
-        color: Colors.white.withValues(alpha: lit ? 0.32 : 0.14),
+        color: Colors.white.withValues(alpha: 0.14),
         child: child,
       ),
     ),
@@ -1963,8 +1931,6 @@ Future<void> showDesktopPlayerMoreMenu(
                     own: ref.read(playerSongTempoProvider),
                   ),
                 ),
-                if (VocalSeparation.available)
-                  row(menuContext, 'vocals', l10n.vocalSeparationTitle),
                 gainRow(menuContext),
                 if (sleepAvailable) sleepRow(menuContext),
               ],
@@ -2043,8 +2009,6 @@ Future<void> showDesktopPlayerMoreMenu(
       pushViaPreferredNavigator(context, (_) => const EqualizerScreen());
     case 'tempo':
       await showPlaybackTempoSheet(context);
-    case 'vocals':
-      await showVocalSeparationSheet(context);
     case 'gain':
       await showPlaybackGainSheet(context);
     case 'sleep':
@@ -2081,31 +2045,6 @@ Future<void> showDesktopPlayerMoreMenu(
         await deletePlayingSong(context, mediaItem, songFile);
       }
   }
-}
-
-/// Opens the vocals of the playing song; its disc is lit while they are
-/// changed.
-class _PlayerVocalsButton extends StatelessWidget {
-  const _PlayerVocalsButton({required this.color});
-
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) => ValueListenableBuilder(
-    valueListenable: playbackVocalSeparation,
-    builder: (context, separating, _) => _ActionDisc(
-      lit: separating,
-      child: MornyePlaybackButton(
-        key: const ValueKey('desktop-now-playing-vocals'),
-        icon: separating ? CupertinoIcons.mic_fill : CupertinoIcons.mic,
-        tooltip: context.l10n.vocalSeparationTooltip,
-        color: color,
-        iconSize: _actionIconSize,
-        padding: _actionPadding,
-        onPressed: () => showVocalSeparationSheet(context),
-      ),
-    ),
-  );
 }
 
 /// The Favorite disc's neighbour: the playing song's actions.

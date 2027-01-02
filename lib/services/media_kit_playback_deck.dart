@@ -8,7 +8,6 @@ import 'package:flutter/widgets.dart' show AppLifecycleListener;
 import 'package:media_kit/media_kit.dart';
 import 'package:mornye/models/equalizer_settings.dart';
 import 'package:mornye/models/output_tuning.dart';
-import 'package:mornye/services/desktop_vocals.dart';
 import 'package:mornye/services/media_kit_audio_filters.dart';
 import 'package:mornye/services/media_kit_song_parts.dart';
 import 'package:mornye/services/music_playback_deck.dart'
@@ -144,15 +143,6 @@ class MediaKitEngine implements MpvEngine, MpvPlaylistEngine {
   /// set, so it is set for each file alone, as the file loads.
   String _fileFormat = 'no';
 
-  Future<void>? _vocalStreams;
-
-  Future<void> _allowVocalStream(String source) async {
-    if (!isVocalStream(source)) return;
-    await _player.waitForPlayerInitialization;
-    if (_player.disposed) return;
-    await (_vocalStreams ??= DesktopVocals.register(_player.ctx.cast()));
-  }
-
   /// The options of the file that opens next.
   Map<String, String> _fileOptions = const {};
 
@@ -165,11 +155,6 @@ class MediaKitEngine implements MpvEngine, MpvPlaylistEngine {
   Future<void> _onLoad() async {
     if (_fileFormat != 'no') {
       await _set('file-local-options/audio-format', _fileFormat);
-    }
-    if (isVocalStream(await getProperty('path'))) {
-      for (final option in vocalStreamOptions.entries) {
-        await _set('file-local-options/${option.key}', option.value);
-      }
     }
     final options = _fileOptions;
     _fileOptions = const {};
@@ -194,7 +179,6 @@ class MediaKitEngine implements MpvEngine, MpvPlaylistEngine {
     final generation = ++_playlistGeneration;
     return _writePlaylist(() async {
       if (generation != _playlistGeneration) return;
-      await _allowVocalStream(source);
       await _removeNext();
       // Keep only the current entry before appending, bounding the native list.
       while ((int.tryParse(await getProperty('playlist-pos')) ?? 0) > 0) {
@@ -263,7 +247,6 @@ class MediaKitEngine implements MpvEngine, MpvPlaylistEngine {
     Map<String, String> options = const {},
   }) async {
     await _configured;
-    await _allowVocalStream(source);
     _fileOptions = options;
     await _player.open(Media(source), play: false);
   }
@@ -546,11 +529,6 @@ class MediaKitPlaybackDeck
   /// The source last opened, for reopening it when exclusive output fails.
   String? _source;
 
-  /// What the engine plays instead of [_source] while the vocals change, and
-  /// the same for the queued source.
-  VocalStream? _vocals;
-  VocalStream? _nextVocals;
-
   /// Whether it is open.
   bool _loaded = false;
 
@@ -689,13 +667,6 @@ class MediaKitPlaybackDeck
     if (engine is! MpvPlaylistEngine || _disposed) return false;
     final token = _token;
     final revision = ++_nextRevision;
-    final vocals = await _openVocals(source);
-    if (_disposed || token != _token || revision != _nextRevision) {
-      vocals?.close();
-      return false;
-    }
-    _nextVocals?.close();
-    _nextVocals = vocals;
     final next = (source: source, volume: volume);
     _nextSource = next;
     // Retain the device for matching formats. A rate or channel change may
@@ -706,18 +677,13 @@ class MediaKitPlaybackDeck
     }
     if (_disposed || token != _token || revision != _nextRevision) return false;
     try {
-      await engine.appendNext(vocals?.address ?? source, () async {
+      await engine.appendNext(source, () async {
         if (_disposed || token != _token || revision != _nextRevision) return;
         _nextSource = null;
         _source = source;
-        _vocals?.close();
-        _vocals = vocals;
-        _nextVocals = null;
-        _reportVocals();
         // The native queue calls onStarted before it tries the decoder.
         _waitingForAudio =
             defaultTargetPlatform == TargetPlatform.windows &&
-            vocals == null &&
             !const {'http', 'https'}.contains(Uri.tryParse(source)?.scheme);
         _seekedTo = null;
         _undecodable = false;
@@ -788,8 +754,6 @@ class MediaKitPlaybackDeck
     if (_disposed) return;
     _parts.queued(null);
     if (_engine case final MpvPlaylistEngine engine) await engine.clearNext();
-    _nextVocals?.close();
-    _nextVocals = null;
     if (!_disposed) await _engine.setProperty('gapless-audio', 'no');
   }
 
@@ -1274,7 +1238,7 @@ class MediaKitPlaybackDeck
       await _parts.closed();
       if (_disposed || token != _token) return;
       _refusing = false;
-      await _engine.open(_vocals?.address ?? source);
+      await _engine.open(source);
       if (_disposed || token != _token) return;
       if (_output == shared) await _setEndpointGainEnabled(false);
       if (_disposed || token != _token) return;
@@ -1432,21 +1396,9 @@ class MediaKitPlaybackDeck
       // The output the player configured while the previous song played.
       await _applyExclusive();
       if (_disposed || token != _token) return;
-      if (!requiresDsd) {
-        final vocals = await _openVocals(source);
-        if (_disposed || token != _token) {
-          vocals?.close();
-          return;
-        }
-        _vocals = vocals;
-        // Its samples need no decoder that could turn out to be missing.
-        if (vocals != null) _waitingForAudio = waitForAudio = false;
-      }
-      _reportVocals();
-      // Empty while the vocals are changed: see [currentSongPartsOrder].
       final options = await _parts.opening(source);
       if (_disposed || token != _token) return;
-      await _engine.open(_vocals?.address ?? source, options: options);
+      await _engine.open(source, options: options);
       final ready = waitForAudio ? _waitForFileAudio(loaded) : loaded.future;
       error = await ready.timeout(
         _loadTimeout,
@@ -1474,18 +1426,6 @@ class MediaKitPlaybackDeck
     _parts.opened();
   }
 
-  /// Null when [source] plays as it is.
-  Future<VocalStream?> _openVocals(String source) async =>
-      playbackVocalSeparation.value
-      ? await openVocalStream?.call(source)
-      : null;
-
-  void _reportVocals() {
-    if (openVocalStream == null) return;
-    playbackVocalSeparationBypassed.value =
-        playbackVocalSeparation.value && _vocals == null;
-  }
-
   @override
   Future<void> cancelPreparation() async {
     if (_pendingLoad != null) await stop();
@@ -1510,7 +1450,6 @@ class MediaKitPlaybackDeck
   @override
   Future<void> seek(Duration position) async {
     _seekedTo = position;
-    _vocals?.interrupt();
     await _parts.seek(position, () => _engine.seek(position));
     if (!_disposed) _positions.add(position);
   }
@@ -1522,12 +1461,7 @@ class MediaKitPlaybackDeck
     _waitingForAudio = false;
     await clearNextSource();
     _finishLoad(null);
-    // mpv cannot stop while it waits for late vocals.
-    final vocals = _vocals;
-    _vocals = null;
-    vocals?.interrupt();
     await _engine.stop();
-    vocals?.close();
     _duration = null;
     _setState(PlaybackDeckState.stopped);
     await _parts.closed();
@@ -1607,7 +1541,6 @@ class MediaKitPlaybackDeck
     playbackSongLevels,
     playbackSongLevelsArmed,
     playbackSongPartsModel,
-    playbackVocalSeparation,
   ];
 
   @override

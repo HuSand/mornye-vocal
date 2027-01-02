@@ -859,8 +859,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     usbOutput.addListener(_usbOutputChanged);
     if (_settings.usbBitPerfect) watchUsbOutput();
     playbackExclusiveStatus.addListener(refreshPlaybackOutput);
-    playbackVocalSeparation.addListener(_vocalSeparationChanged);
-    playbackVocalSeparationRevision.addListener(_vocalSeparationChanged);
     _watchGateway(_dependencies.streamGateway);
     playbackPlayedLoudnessChanges.addListener(_playedLoudnessChanged);
     _dependencies.automaticPreamp.addListener(_automaticPreampChanged);
@@ -4630,38 +4628,6 @@ class MusicPlayerHandler extends BaseAudioHandler
     await recovery;
   }
 
-  /// Vocal separation reaches only media3's PCM, so turning it on or off
-  /// reloads the playing song where it stands and the deck picks its engine
-  /// as the song loads. A fresh load is needed: a SAF song's descriptor lease
-  /// closes once it plays, so the open source cannot move to another engine.
-  void _vocalSeparationChanged() {
-    if (_disposed ||
-        _cast.active ||
-        _index < 0 ||
-        _index >= _media.length ||
-        !_media[_index].kind.isSong ||
-        mediaItem.value == null) {
-      return;
-    }
-    final generation = _playRequestGeneration;
-    final index = _index;
-    final player = _player;
-    final playing = playbackState.value.playing;
-    unawaited(() async {
-      final position =
-          await player.getCurrentPosition() ?? playbackState.value.position;
-      if (_disposed || generation != _playRequestGeneration) return;
-      _log.i('Vocal separation changed; reloading the song on its engine');
-      await _playIndex(
-        index,
-        recordHistory: false,
-        startPaused: !playing,
-        startPosition: position,
-        resumeStored: false,
-      );
-    }());
-  }
-
   /// Some phones resume the player after a call without it moving, while a
   /// fresh load plays, as a skip does. The song reloads where it stood.
   Future<void> _reloadIfStalled(int generation) async {
@@ -5515,8 +5481,6 @@ class MusicPlayerHandler extends BaseAudioHandler
       usbHardwareVolume.removeListener(_updateAndroidVolume);
     }
     playbackExclusiveStatus.removeListener(refreshPlaybackOutput);
-    playbackVocalSeparation.removeListener(_vocalSeparationChanged);
-    playbackVocalSeparationRevision.removeListener(_vocalSeparationChanged);
     _watchedGateway?.live.removeListener(_liveInfoChanged);
     _watchedGateway = null;
     _liveRetryTimer?.cancel();

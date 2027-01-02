@@ -74,27 +74,21 @@ internal fun media3AudioRenderers(
     context: Context,
     parametric: ParametricEqualizerDsp,
     clock: Media3PositionClock,
-    readAhead: VocalReadAhead,
     tuning: Media3Tuning = Media3Tuning(),
     mixers: SongMixers = SongMixers(),
     skipSilence: () -> Boolean,
 ) = RenderersFactory { handler, _, audioListener, _, _ ->
-    // Vocal separation first, so the equalizer shapes the mix that is heard. The
-    // song mixer sits inside it and passes everything on while that one works.
-    fun sink() = VocalSeparationSink(
-        SongMixerSink(
-            ParametricEqualizerSink(
-                DefaultAudioSink.Builder(context)
-                    .setAudioProcessors(arrayOf(MixerRateProcessor(tuning)))
-                    .setEnableFloatOutput(true)
-                    .setEnableAudioOutputPlaybackParameters(true)
-                    .setAudioTrackBufferSizeProvider(cappedSpeedBufferSize(tuning, mixers))
-                    .build(),
-                parametric,
-            ),
-            mixers,
+    fun sink() = SongMixerSink(
+        ParametricEqualizerSink(
+            DefaultAudioSink.Builder(context)
+                .setAudioProcessors(arrayOf(MixerRateProcessor(tuning)))
+                .setEnableFloatOutput(true)
+                .setEnableAudioOutputPlaybackParameters(true)
+                .setAudioTrackBufferSizeProvider(cappedSpeedBufferSize(tuning, mixers))
+                .build(),
+            parametric,
         ),
-        readAhead,
+        mixers,
     )
     val softwareSink = object : ForwardingAudioSink(sink()) {
         override fun getFormatSupport(format: Format): Int {
@@ -408,21 +402,17 @@ internal class Media3Player(
     private var positionSetAtMs = 0L
 
     init {
-        val readAhead = VocalReadAhead()
         exo = ExoPlayer.Builder(
             appContext,
-            media3AudioRenderers(appContext, parametric, positionClock, readAhead, tuning, mixers) { skipSilence },
+            media3AudioRenderers(appContext, parametric, positionClock, tuning, mixers) { skipSilence },
         )
             .setLooper(looper)
-            .setLoadControl(VocalLoadControl(readAhead))
             // The app owns focus (audio_session) and becoming-noisy handling.
             .setAudioAttributes(media3AudioAttributes(appliedSpatial.enabled), false)
             .setHandleAudioBecomingNoisy(false)
             // Off until Dart sends `setSkipSilence`.
             .setSkipSilenceEnabled(false)
             .setWakeMode(C.WAKE_MODE_NONE)
-            // Vocal separation may hold playback longer than media3's 10 seconds.
-            .setStuckPlayingDetectionTimeoutMs(VocalStream.PLAYER_STUCK_MS)
             .build()
         outputVolume = EqualizerVolume { volume, _ -> exo.volume = volume }
         exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()

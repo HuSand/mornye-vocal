@@ -5,7 +5,7 @@ import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart' show LogicalKeyboardKey, MethodChannel;
+import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -35,7 +35,6 @@ import 'package:mornye/widgets/player_kinds/player_transcript.dart';
 import 'package:mornye/widgets/player_lyrics.dart';
 import 'package:mornye/widgets/player_playback_controls.dart';
 import 'package:mornye/widgets/player_volume_control.dart';
-import 'package:mornye/widgets/vocal_separation_button.dart';
 
 import 'support/app_icon_finder.dart';
 import 'support/empty_lyrics_sidecar.dart';
@@ -1038,89 +1037,6 @@ void main() {
         find.byKey(const ValueKey('desktop-now-playing-tempo')),
         mornye ? findsNothing : findsOneWidget,
       );
-      expect(tester.takeException(), isNull);
-      await tester.pumpWidget(const SizedBox.shrink());
-    });
-  }
-
-  for (final mornye in [false, true]) {
-    testWidgets('${mornye ? 'Mornye' : 'Material'} desktop opens vocal '
-        'separation from the player and the lyrics', (tester) async {
-      tester.view.physicalSize = const Size(1520, 1000);
-      tester.view.devicePixelRatio = 1;
-      addTearDown(tester.view.reset);
-      const channel = MethodChannel('com.zarz.mornye/vocal_separation');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(
-        channel,
-        (_) async => {'ready': true, 'mix': 0},
-      );
-      addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            currentMediaItemProvider.overrideWithBuild(
-              (ref, notifier) => Stream.value(_track),
-            ),
-            playbackStateProvider.overrideWith(
-              (ref) => Stream.value(
-                PlaybackState(processingState: AudioProcessingState.ready),
-              ),
-            ),
-            playQueueProvider.overrideWith(
-              (ref) => Stream.value(const [_track]),
-            ),
-            systemVolumeProvider.overrideWith((ref) => Stream.value(0.5)),
-          ],
-          child: MaterialApp(
-            theme: mornye
-                ? MornyeTheme.build(Brightness.dark)
-                : AppTheme.dark(),
-            localizationsDelegates: AppLocalizations.localizationsDelegates,
-            supportedLocales: AppLocalizations.supportedLocales,
-            home: Scaffold(
-              body: DesktopNowPlaying(
-                metadataControllerFactory: () => PlayerMetadataController(
-                  readMetadata: (_) async => {'lyrics': _lrc},
-                  parseLyrics: (raw) async => LyricsParser.parse(raw ?? ''),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-      await settle(tester);
-
-      Future<void> opensAndCloses() async {
-        await settle(tester);
-        expect(find.byType(VocalSeparationSheet), findsOneWidget);
-        expect(find.byType(AppSheetDialog), findsOneWidget);
-        await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-        await settle(tester);
-        expect(find.byType(VocalSeparationSheet), findsNothing);
-      }
-
-      const button = ValueKey('desktop-now-playing-vocals');
-      await tester.tap(find.byKey(button).hitTestable());
-      await opensAndCloses();
-      if (mornye) {
-        await tester.tap(findAppIcon(CupertinoIcons.ellipsis).hitTestable());
-        await settle(tester);
-        await tester.tap(find.text('Vocal separation'));
-        await opensAndCloses();
-      }
-
-      const inLyrics = ValueKey('lyrics-vocal-separation');
-      if (find.byKey(inLyrics).hitTestable().evaluate().isEmpty) {
-        await tester.tap(
-          findAppIcon(
-            mornye ? CupertinoIcons.quote_bubble : Icons.lyrics_outlined,
-          ).hitTestable().first,
-        );
-        await settle(tester);
-      }
-      await tester.tap(find.byKey(inLyrics).hitTestable());
-      await opensAndCloses();
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
     });

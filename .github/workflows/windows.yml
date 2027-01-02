@@ -37,8 +37,8 @@ defaults:
     shell: pwsh
 
 jobs:
-  vocals:
-    name: Vocal separation tests
+  parts:
+    name: Song parts tests
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
@@ -47,12 +47,12 @@ jobs:
 
       - name: Build
         run: |
-          cmake -S windows/vocals -B build/vocals -A x64
+          cmake -S windows/parts -B build/parts -A x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          cmake --build build/vocals --config Release --parallel
+          cmake --build build/parts --config Release --parallel
 
       - name: Test
-        run: ctest --test-dir build/vocals -C Release --output-on-failure
+        run: ctest --test-dir build/parts -C Release --output-on-failure
 
   app:
     name: Windows app
@@ -123,9 +123,7 @@ jobs:
         run: |
           $bundle = 'build\windows\x64\runner\Release'
           ./scripts/check_windows_bundle.ps1 -BundleDir $bundle -Arch x64
-          foreach ($library in 'mornye_vocals.dll', 'mornye_parts.dll') {
-            if (-not (Test-Path "$bundle\$library")) { throw "$library is missing" }
-          }
+          if (-not (Test-Path "$bundle\mornye_parts.dll")) { throw 'mornye_parts.dll is missing' }
 
       - name: Upload app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

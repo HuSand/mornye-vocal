@@ -54,7 +54,6 @@ class MornyeLandscapePlayer extends StatefulWidget {
     required this.isPlaying,
     required this.onPageChanged,
     this.lyricsOptions,
-    this.lyricsVocals,
     this.controlsHeldOpen = false,
     this.autoHideLyricsControls = true,
     this.autoHideLyricsControlsWithAccessibility = false,
@@ -96,9 +95,6 @@ class MornyeLandscapePlayer extends StatefulWidget {
   final bool autoHideLyricsControlsWithAccessibility;
   final ValueChanged<int> onPageChanged;
   final Widget? lyricsOptions;
-
-  /// Vocal separation, across from [lyricsOptions].
-  final Widget? lyricsVocals;
 
   @override
   State<MornyeLandscapePlayer> createState() => _MornyeLandscapePlayerState();
@@ -261,17 +257,6 @@ class _MornyeLandscapePlayerState extends State<MornyeLandscapePlayer> {
             hidden: !_actionsVisible,
             fade: MornyeMotion.effectsFast,
             child: widget.lyricsOptions!,
-          ),
-        ),
-      if (widget.lyricsVocals != null)
-        PositionedDirectional(
-          start: 20,
-          top: optionsTop,
-          bottom: optionsBottom,
-          child: PlayerLyricsControlsVisibility(
-            hidden: !_actionsVisible,
-            fade: MornyeMotion.effectsFast,
-            child: widget.lyricsVocals!,
           ),
         ),
     ],

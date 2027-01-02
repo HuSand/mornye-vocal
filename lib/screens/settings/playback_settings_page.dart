@@ -35,7 +35,6 @@ import 'package:mornye/services/spatial_audio.dart';
 import 'package:mornye/services/platform_bridge.dart';
 import 'package:mornye/services/track_artwork_folder.dart';
 import 'package:mornye/services/usb_output.dart';
-import 'package:mornye/services/vocal_separation.dart';
 import 'package:mornye/services/windows_media_playback_deck.dart'
     show windowsDolbySupport;
 import 'package:mornye/utils/desktop_folders.dart';
@@ -84,7 +83,6 @@ import 'package:mornye/widgets/output_volume_question.dart';
 import 'package:mornye/widgets/playback_gain_sheet.dart';
 import 'package:mornye/widgets/playback_normalization_settings.dart';
 import 'package:mornye/widgets/playback_tempo_sheet.dart';
-import 'package:mornye/widgets/vocal_separation_button.dart';
 
 part 'playback_output_rows.dart';
 
@@ -525,7 +523,6 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
         children: [
           _equalizerRow(),
           _tempoRow(),
-          if (VocalSeparation.available) _vocalSeparationRow(),
           _gainRow(),
           _normalizationRow(),
           if (settings.playbackNormalization) ...[
@@ -734,11 +731,7 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
     SliverToBoxAdapter(
       child: SettingsGroup(
         connected: true,
-        children: [
-          _equalizerRow(),
-          _tempoRow(),
-          if (VocalSeparation.available) _vocalSeparationRow(),
-        ],
+        children: [_equalizerRow(), _tempoRow()],
       ),
     ),
     _heading(context.l10n.playbackLoudness),
@@ -1023,14 +1016,6 @@ class _PlaybackSettingsPageState extends ConsumerState<PlaybackSettingsPage>
         playbackTempoSettingsSummary(context.l10n, settings) ??
         context.l10n.playbackTempoDescription,
     onTap: () => showPlaybackTempoSheet(context),
-  );
-
-  Widget _vocalSeparationRow() => SettingsItem(
-    icon: Icons.mic_external_on,
-    title: context.l10n.vocalSeparationTitle,
-    titleTrailing: const BetaBadge(),
-    subtitle: context.l10n.vocalSeparationDescription,
-    onTap: () => showVocalSeparationSheet(context),
   );
 
   Widget _gainRow() => SettingsItem(

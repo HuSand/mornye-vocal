@@ -160,20 +160,11 @@ abstract interface class SongPartsDeck implements PlaybackDeck {
 /// them is open, and the model.
 typedef SongPartsOrder = ({SongLevels levels, bool armed, String? model});
 
-///
-/// Vocal separation takes the song apart itself, so while it changes the
-/// vocals a player is told to leave the song whole.
-SongPartsOrder currentSongPartsOrder() => playbackVocalSeparation.value
-    ? (
-        levels: SongLevels.whole,
-        armed: false,
-        model: playbackSongPartsModel.value,
-      )
-    : (
-        levels: playbackSongLevels.value,
-        armed: playbackSongLevelsArmed.value,
-        model: playbackSongPartsModel.value,
-      );
+SongPartsOrder currentSongPartsOrder() => (
+  levels: playbackSongLevels.value,
+  armed: playbackSongLevelsArmed.value,
+  model: playbackSongPartsModel.value,
+);
 
 /// [order] as the native players take it.
 Map<String, Object?> songPartsArguments(SongPartsOrder order) => {

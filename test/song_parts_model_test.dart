@@ -218,6 +218,28 @@ void main() {
     );
   });
 
+  test('the models of our former vocal separation are deleted', () async {
+    final data = await Directory.systemTemp.createTemp('song_parts');
+    addTearDown(() => data.delete(recursive: true));
+    final root = await Directory('${data.path}/files').create();
+    final former = [
+      Directory('${root.path}/vocal_separation'),
+      Directory('${data.path}/no_backup/vocal-separation'),
+    ];
+    for (final folder in former) {
+      await folder.create(recursive: true);
+      await File('${folder.path}/model.onnx').writeAsString('model');
+    }
+    final other = await File('${data.path}/no_backup/other').create();
+
+    expect(
+      await SongPartsModelStore(root: () async => root).installed(),
+      isNull,
+    );
+    expect([for (final folder in former) folder.existsSync()], [false, false]);
+    expect(other.existsSync(), isTrue);
+  });
+
   test('one slider for the music gives its parts one level', () async {
     await prepare(here: '/model');
     playbackSongLevels.value = const SongLevels(drums: 0.4, bass: 0.1);

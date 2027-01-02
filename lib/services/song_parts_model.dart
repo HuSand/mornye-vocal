@@ -34,9 +34,27 @@ class SongPartsModelStore {
   late final Future<File> _file = _open();
 
   Future<File> _open() async {
-    final folder = Directory('${(await _root()).path}/song_parts');
+    final root = (await _root()).path;
+    final folder = Directory('$root/song_parts');
     await deletePartialDownloads(folder);
+    await _deleteFormerModels(root);
     return File('${folder.path}/$_name');
+  }
+
+  /// Up to 5.6.1-vocal.2 this app had models of its own, which nothing uses
+  /// any more: here on a computer, in the folder beside this one on a phone.
+  static Future<void> _deleteFormerModels(String root) async {
+    for (final path in [
+      '$root/vocal_separation',
+      '$root/../no_backup/vocal-separation',
+    ]) {
+      final folder = Directory(path);
+      try {
+        if (await folder.exists()) await folder.delete(recursive: true);
+      } on FileSystemException catch (error) {
+        _log.w('Left the former models: ${error.osError?.message}');
+      }
+    }
   }
 
   /// Where the model is; null while it is not here.

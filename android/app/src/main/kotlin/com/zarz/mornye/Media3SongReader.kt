@@ -43,7 +43,10 @@ internal class Media3MixerSource(
         return Media3SongReader(context, handler, tuning, media, fromMs, neededMs)
     }
 
-    override fun engine(model: String, sampleRate: Int): SongPartsEngine = SongPartsModel.open(model, sampleRate)
+    override fun engine(model: String, sampleRate: Int): SongPartsEngine {
+        SongPartsProcessors.offer(context)
+        return SongPartsModel.open(model, sampleRate)
+    }
 }
 
 /**

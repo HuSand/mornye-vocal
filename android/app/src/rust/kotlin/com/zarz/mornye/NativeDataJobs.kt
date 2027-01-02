@@ -53,6 +53,7 @@ internal fun MainActivity.runNativeDataJobPlatform(arguments: Any?, lease: Reque
         operation != "library_scan_incremental"
     ) {
         check(!lease.isCancelled()) { "Native data job cancelled" }
+        if (operation.endsWith("_song_parts")) SongPartsProcessors.offer(this)
         return bridgeJsonResult(com.mornye.backend.runNativeDataJob(raw, bytes, lease))
     }
     val request = JSONObject(raw)

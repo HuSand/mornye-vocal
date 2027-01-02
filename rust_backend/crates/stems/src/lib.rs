@@ -19,7 +19,7 @@ pub use accelerate::{
 };
 pub use kernel::is_supported;
 pub use network::{SEGMENT, SOURCES};
-pub use onnx::{Precision, write as write_graph};
+pub use onnx::{Folded, Precision, Stage, write as write_graph, write_stage};
 pub use stream::{PARTS, Piece, Stream, TakeApart};
 pub use weights::ModelError;
 

@@ -31,6 +31,10 @@ pub fn write(model: &Path, to: &Path, precision: Precision) -> Result<(), ModelE
     check(&weights)?;
     let mut graph = Graph::new(&weights, precision);
     build(&mut graph);
+    store(&graph, to)
+}
+
+fn store(graph: &Graph, to: &Path) -> Result<(), ModelError> {
     let mut file = BufWriter::new(std::fs::File::create(to)?);
     graph.save(&mut file)?;
     file.into_inner()
@@ -142,6 +146,10 @@ struct Graph<'a> {
     nodes: Vec<u8>,
     tensors: Vec<Tensor>,
     names: usize,
+    /// What goes in and comes out: the field, the name and the shape.
+    ends: Vec<(u32, String, [usize; 4])>,
+    /// The kind of the numbers that go in and come out.
+    outside: u64,
 }
 
 type Value = String;
@@ -154,6 +162,8 @@ impl<'a> Graph<'a> {
             nodes: Vec::new(),
             tensors: Vec::new(),
             names: 0,
+            ends: Vec::new(),
+            outside: FLOAT,
         }
     }
 
@@ -325,17 +335,14 @@ impl<'a> Graph<'a> {
         )
     }
 
-    /// Makes a sound of `time` steps four times as long and keeps `wanted` of
-    /// them. This is a ConvTranspose, but ONNX Runtime's WebGPU works out its
-    /// places in half precision and loses them after 2048 steps. So an
-    /// ordinary convolution makes the four new steps as channels.
-    fn lengthen(
+    /// The numbers of a ConvTranspose for an ordinary convolution that makes the
+    /// four new steps as channels.
+    fn steps_as_channels(
         &mut self,
-        from: &str,
         name: &str,
         [inputs, outputs]: [usize; 2],
-        [time, wanted]: [usize; 2],
-    ) -> Value {
+        kernel: [usize; 2],
+    ) -> (Value, Value) {
         let weight = self.weights.get(&format!("{name}.weight"));
         let bias = self.weights.get(&format!("{name}.bias"));
         let made = STRIDE * outputs;
@@ -349,8 +356,22 @@ impl<'a> Graph<'a> {
             }
         }
         let bias: Vec<f32> = (0..made).map(|row| bias[row / STRIDE]).collect();
-        let weight = self.floats(&[made, inputs, 1, 3], &turned);
-        let bias = self.floats(&[made], &bias);
+        let weight = self.floats(&[made, inputs, kernel[0], kernel[1]], &turned);
+        (weight, self.floats(&[made], &bias))
+    }
+
+    /// Makes a sound of `time` steps four times as long and keeps `wanted` of
+    /// them. This is a ConvTranspose, but ONNX Runtime's WebGPU works out its
+    /// places in half precision and loses them after 2048 steps. So an
+    /// ordinary convolution makes the four new steps as channels.
+    fn lengthen(
+        &mut self,
+        from: &str,
+        name: &str,
+        [inputs, outputs]: [usize; 2],
+        [time, wanted]: [usize; 2],
+    ) -> Value {
+        let (weight, bias) = self.steps_as_channels(name, [inputs, outputs], [1, 3]);
         let long = self.node(
             "Conv",
             &[from, &weight, &bias],
@@ -497,27 +518,22 @@ impl<'a> Graph<'a> {
     fn save(&self, out: &mut impl Write) -> std::io::Result<()> {
         let mut graph = self.nodes.clone();
         bytes(&mut graph, field::GRAPH_NAME, b"htdemucs");
-        for (field, name, shape) in [
-            (field::GRAPH_INPUT, SPECTRUM, SPECTRUM_SHAPE),
-            (field::GRAPH_INPUT, SOUND, SOUND_SHAPE),
-            (field::GRAPH_OUTPUT, SPECTRUM_OUT, SPECTRUM_OUT_SHAPE),
-            (field::GRAPH_OUTPUT, SOUND_OUT, SOUND_OUT_SHAPE),
-        ] {
+        for (field, name, shape) in &self.ends {
             let mut sizes = Vec::new();
             for size in shape {
                 let mut one = Vec::new();
-                number(&mut one, 1, size as u64);
+                number(&mut one, 1, *size as u64);
                 bytes(&mut sizes, 1, &one);
             }
             let mut kind = Vec::new();
-            number(&mut kind, 1, FLOAT);
+            number(&mut kind, 1, self.outside);
             bytes(&mut kind, 2, &sizes);
             let mut wrapped = Vec::new();
             bytes(&mut wrapped, 1, &kind);
             let mut value = Vec::new();
             bytes(&mut value, 1, name.as_bytes());
             bytes(&mut value, 2, &wrapped);
-            bytes(&mut graph, field, &value);
+            bytes(&mut graph, *field, &value);
         }
         // The heads come first, because the size of the graph stands before it.
         let widen = self.precision == Precision::Full;
@@ -611,6 +627,8 @@ pub const SOUND_OUT_SHAPE: [usize; 4] = [1, SOURCES * 2, 1, SEGMENT];
 struct Branch {
     prefix: &'static str,
     sound: bool,
+    /// Without a ConvTranspose, in which the Hexagon NPU loses most digits.
+    exact: bool,
 }
 
 impl Branch {
@@ -693,6 +711,8 @@ impl Branch {
         let name = format!("{name}.conv_tr");
         let made = if self.sound {
             graph.lengthen(&made, &name, [channels, outputs], times)
+        } else if self.exact {
+            graph.heighten(&made, &name, [channels, outputs], rows)
         } else {
             let steps = Steps {
                 stride: [STRIDE, 1],
@@ -721,6 +741,17 @@ fn meet(graph: &mut Graph, from: &str, end: &str, places: &[f32]) -> Tokens {
     }
 }
 
+/// Tells every row of the spectrum how high it lies.
+fn pitch(graph: &mut Graph, rows: &str) -> Value {
+    let (channels, count) = (CHANNELS[0], BINS / STRIDE);
+    let table = graph.weights.get("freq_emb.embedding.weight");
+    let pitch: Vec<f32> = (0..channels * count)
+        .map(|at| table[at % count * channels + at / count] * PITCH)
+        .collect();
+    let pitch = graph.floats(&[1, channels, count, 1], &pitch);
+    graph.add(rows, &pitch)
+}
+
 fn part(graph: &mut Graph, tokens: &Tokens, end: &str, rows: usize) -> Value {
     let bottom = CHANNELS[LAYERS - 1];
     let name = format!("channel_downsampler{end}");
@@ -730,16 +761,26 @@ fn part(graph: &mut Graph, tokens: &Tokens, end: &str, rows: usize) -> Value {
 }
 
 fn build(graph: &mut Graph) {
+    for (field, name, shape) in [
+        (field::GRAPH_INPUT, SPECTRUM, SPECTRUM_SHAPE),
+        (field::GRAPH_INPUT, SOUND, SOUND_SHAPE),
+        (field::GRAPH_OUTPUT, SPECTRUM_OUT, SPECTRUM_OUT_SHAPE),
+        (field::GRAPH_OUTPUT, SOUND_OUT, SOUND_OUT_SHAPE),
+    ] {
+        graph.ends.push((field, name.to_owned(), shape));
+    }
     let kind = [Int("to", graph.float() as i64)];
     let mut rows = graph.node("Cast", &[SPECTRUM], &kind);
     let mut sound = graph.node("Cast", &[SOUND], &kind);
     let high = Branch {
         prefix: "",
         sound: false,
+        exact: false,
     };
     let wave = Branch {
         prefix: "t",
         sound: true,
+        exact: true,
     };
     let times: [usize; LAYERS + 1] =
         std::array::from_fn(|index| SEGMENT.div_ceil(STRIDE.pow(index as u32)));
@@ -749,14 +790,7 @@ fn build(graph: &mut Graph) {
         sound = wave.encode(graph, &sound, index, 1, times[index]);
         rows = high.encode(graph, &rows, index, counts[index], FRAMES);
         if index == 0 {
-            // Tells every row of the spectrum how high it lies.
-            let (channels, count) = (CHANNELS[0], counts[1]);
-            let table = graph.weights.get("freq_emb.embedding.weight");
-            let pitch: Vec<f32> = (0..channels * count)
-                .map(|at| table[at % count * channels + at / count] * PITCH)
-                .collect();
-            let pitch = graph.floats(&[1, channels, count, 1], &pitch);
-            rows = graph.add(&rows, &pitch);
+            rows = pitch(graph, &rows);
         }
         skips.push((rows.clone(), sound.clone()));
     }
@@ -782,6 +816,9 @@ fn build(graph: &mut Graph) {
     graph.node_to("Cast", &[&rows], &[SPECTRUM_OUT], &kind);
     graph.node_to("Cast", &[&sound], &[SOUND_OUT], &kind);
 }
+
+mod neural;
+pub use neural::{Folded, Stage, write_stage};
 
 #[cfg(test)]
 mod tests {

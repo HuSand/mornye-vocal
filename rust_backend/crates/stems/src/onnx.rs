@@ -264,9 +264,13 @@ impl<'a> Graph<'a> {
         self.node("Transpose", &[from], &[Ints("perm", &order)])
     }
 
+    fn sizes(&mut self, sizes: &[usize]) -> Value {
+        let data = sizes.iter().flat_map(|size| (*size as i64).to_le_bytes());
+        self.tensor(INT64, &[sizes.len()], Data::Ready(data.collect()))
+    }
+
     fn reshape(&mut self, from: &str, shape: &[usize]) -> Value {
-        let data = shape.iter().flat_map(|size| (*size as i64).to_le_bytes());
-        let shape = self.tensor(INT64, &[shape.len()], Data::Ready(data.collect()));
+        let shape = self.sizes(shape);
         self.node("Reshape", &[from, &shape], &[])
     }
 
@@ -293,10 +297,11 @@ impl<'a> Graph<'a> {
     }
 
     /// A norm over all channels of a row, then a scale for every channel.
+    /// Graphics processors are quicker at it with the channels last.
     fn norm(&mut self, from: &str, name: &str, channels: usize, rows: usize) -> Value {
-        let by_row = self.turn(from, [0, 2, 1, 3]);
+        let by_row = self.turn(from, [0, 2, 3, 1]);
         let even = self.even(&by_row, rows);
-        let even = self.turn(&even, [0, 2, 1, 3]);
+        let even = self.turn(&even, [0, 3, 1, 2]);
         let scale = self.weight(&format!("{name}.weight"), &[1, channels, 1, 1]);
         let shift = self.weight(&format!("{name}.bias"), &[1, channels, 1, 1]);
         let scaled = self.scale(&even, &scale);
@@ -318,6 +323,47 @@ impl<'a> Graph<'a> {
                 Ints("pads", &with.pads),
             ],
         )
+    }
+
+    /// Makes a sound of `time` steps four times as long and keeps `wanted` of
+    /// them. This is a ConvTranspose, but ONNX Runtime's WebGPU works out its
+    /// places in half precision and loses them after 2048 steps. So an
+    /// ordinary convolution makes the four new steps as channels.
+    fn lengthen(
+        &mut self,
+        from: &str,
+        name: &str,
+        [inputs, outputs]: [usize; 2],
+        [time, wanted]: [usize; 2],
+    ) -> Value {
+        let weight = self.weights.get(&format!("{name}.weight"));
+        let bias = self.weights.get(&format!("{name}.bias"));
+        let made = STRIDE * outputs;
+        let mut turned = vec![0.0; made * inputs * 3];
+        for (at, value) in turned.iter_mut().enumerate() {
+            let (row, input, step) = (at / (3 * inputs), at / 3 % inputs, at % 3);
+            // The step before, the same one and the one after.
+            let place = (row % STRIDE + PAD + STRIDE).checked_sub(STRIDE * step);
+            if let Some(place) = place.filter(|place| *place < KERNEL) {
+                *value = weight[(input * outputs + row / STRIDE) * KERNEL + place];
+            }
+        }
+        let bias: Vec<f32> = (0..made).map(|row| bias[row / STRIDE]).collect();
+        let weight = self.floats(&[made, inputs, 1, 3], &turned);
+        let bias = self.floats(&[made], &bias);
+        let long = self.node(
+            "Conv",
+            &[from, &weight, &bias],
+            &[Ints("kernel_shape", &[1, 3]), Ints("pads", &[0, 1, 0, 1])],
+        );
+        let long = self.reshape(&long, &[1, outputs, STRIDE, time]);
+        let long = self.turn(&long, [0, 1, 3, 2]);
+        let long = self.reshape(&long, &[1, outputs, 1, STRIDE * time]);
+        if wanted == STRIDE * time {
+            return long;
+        }
+        let (start, end, axis) = (self.sizes(&[0]), self.sizes(&[wanted]), self.sizes(&[3]));
+        self.node("Slice", &[&long, &start, &end, &axis], &[])
     }
 
     /// The small convolutions over time that correct what a step made.
@@ -404,9 +450,21 @@ impl<'a> Graph<'a> {
         // Scaled first: the products would need more room in half precision.
         let root = self.floats(&[1], &[1.0 / (HEAD as f32).sqrt()]);
         let ask = self.scale(&ask, &root);
-        let scores = self.node("MatMul", &[&ask, &offer], &[]);
-        let scores = self.node("Softmax", &[&scores], &[Int("axis", 3)]);
-        let mixed = self.node("MatMul", &[&scores, &give], &[]);
+        // In pieces: the scores of all tokens at once take a phone's graphics
+        // processor 400 MB more and are not ready any sooner.
+        let pieces: Vec<Value> = (0..count / PIECE).map(|_| self.name("value")).collect();
+        let places: Vec<&str> = pieces.iter().map(String::as_str).collect();
+        self.node_to("Split", &[&ask], &places, &[Int("axis", 2)]);
+        let mixed: Vec<Value> = pieces
+            .iter()
+            .map(|ask| {
+                let scores = self.node("MatMul", &[ask, &offer], &[]);
+                let scores = self.node("Softmax", &[&scores], &[Int("axis", 3)]);
+                self.node("MatMul", &[&scores, &give], &[])
+            })
+            .collect();
+        let mixed: Vec<&str> = mixed.iter().map(String::as_str).collect();
+        let mixed = self.node("Concat", &mixed, &[Int("axis", 2)]);
         let mixed = self.turn(&mixed, [0, 2, 1, 3]);
         let mixed = self.reshape(&mixed, &[count, WIDTH]);
         let join = format!("{name}.{attention}.out_proj");
@@ -530,6 +588,9 @@ impl Default for Steps {
     }
 }
 
+/// How many tokens listen to the others at once.
+const PIECE: usize = 336;
+
 struct Tokens {
     value: Value,
     count: usize,
@@ -629,21 +690,18 @@ impl Branch {
         let made = graph.convolve(&whole, &format!("{name}.rewrite"), shape, &steps);
         let made = graph.gate(&made);
         let made = graph.residual(made, &name, channels, rows);
-        let [time, time_out] = times;
-        let (along, wanted) = if self.sound {
-            (time, time_out)
+        let name = format!("{name}.conv_tr");
+        let made = if self.sound {
+            graph.lengthen(&made, &name, [channels, outputs], times)
         } else {
-            (rows, rows * STRIDE)
+            let steps = Steps {
+                stride: [STRIDE, 1],
+                pads: [PAD, 0, PAD, 0],
+                back: true,
+                ..Steps::default()
+            };
+            graph.convolve(&made, &name, [channels, outputs, KERNEL, 1], &steps)
         };
-        let steps = Steps {
-            stride: self.kernel(STRIDE),
-            pads: self.pads(PAD, STRIDE * (along - 1) + KERNEL - PAD - wanted),
-            back: true,
-            ..Steps::default()
-        };
-        let [high, wide] = self.kernel(KERNEL);
-        let shape = [channels, outputs, high, wide];
-        let made = graph.convolve(&made, &format!("{name}.conv_tr"), shape, &steps);
         if level == 0 { made } else { graph.gelu(&made) }
     }
 }

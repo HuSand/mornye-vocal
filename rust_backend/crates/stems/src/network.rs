@@ -813,7 +813,7 @@ pub fn sound_places(count: usize) -> Vec<f32> {
 
 fn places(count: usize, add: fn(&mut [f32], usize)) -> Vec<f32> {
     let mut places = vec![0.0; count * WIDTH];
-    for (at, token) in places.chunks_exact_mut(WIDTH).enumerate() {
+    for (at, token) in places.as_chunks_mut::<WIDTH>().0.iter_mut().enumerate() {
         add(token, at);
     }
     places

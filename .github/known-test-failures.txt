@@ -3,14 +3,23 @@
 # Never list a test that our own changes break. After an official update, delete the lines of
 # the tests that pass again; the CI run names them.
 #
-# Source: the official CI run for v5.6.1.
+# Source: the official CI run for v5.6.7.
+test/app_alert_dialog_desktop_test.dart: fetching a discography reads as batch progress (computer: false) (variant: TargetPlatform.macOS)
+test/app_icon_test.dart: Mornye keeps the original glyph or its Cupertino mapping
 test/app_status_bar_test.dart: Appearance saves the choice on a phone
 test/app_status_bar_test.dart: a desktop window offers no status bar switch
 test/audio_compare_view_test.dart: Material: fits a phone width
 test/audio_compare_view_test.dart: Material: result reads out the timeline and seeks
+test/collapsing_title_rebuild_test.dart: a style change keeps the toolbar title with the scroll
+test/collection_find_test.dart: a phone finds songs from More and plays on through the whole list (Mornye: true)
 test/cover_viewer_test.dart: Material: a cover opens the viewer with Save and Share
 test/cover_viewer_test.dart: Mornye: a cover opens the viewer with Save and Share
 test/desktop_link_devices_button_test.dart: Material: This computer requests the phone current queue
+test/desktop_mini_player_test.dart: Material panel fades the title on a track change (reduced motion: false)
+test/desktop_mini_player_test.dart: Mornye panel fades the title on a track change (reduced motion: false)
+test/desktop_shell_test.dart: desktop player cannot dismiss loading playback (true)
+test/desktop_shell_test.dart: the first song fades in over the idle player (Mornye false)
+test/desktop_shell_test.dart: the first song fades in over the idle player (Mornye true)
 test/desktop_storage_test.dart: desktop setup linux setup picks a folder before output exists
 test/desktop_storage_test.dart: desktop setup windows setup picks a folder before output exists
 test/download_queue_selection_test.dart: multiple batches keep independent metadata (processing: false)
@@ -19,19 +28,37 @@ test/download_queue_selection_test.dart: selection matches individual requests (
 test/download_queue_selection_test.dart: selection matches individual requests (processing: true)
 test/download_queue_startup_flush_test.dart: startup restores, merges and retries only complete owned snapshots
 test/duplicate_review_sheet_test.dart: copies that stay say so inside the sheet (false)
+test/expressive_seek_track_test.dart: Mornye keeps its continuous track without a wave or handle
+test/extension_page_failure_test.dart: a playlist that times out says so and keeps its back button
 test/extension_storage_setting_test.dart: Linux folder setup offers unsecured storage (false) (variant: TargetPlatform.linux)
 test/extension_storage_setting_test.dart: Linux folder setup offers unsecured storage (true) (variant: TargetPlatform.linux)
-test/home_mornye_desktop_blocks_test.dart: elsewhere nothing changes the Material desktop keeps the empty state
-test/library_album_filter_test.dart: filtered album pages keep their rows, counts, sort keys and order
-test/library_queue_store_sql_test.dart: queue SQL is pinned for every sort mode, filter and page shape
+test/home_quick_play_test.dart: Home tablet builds nearby shelves and restores their scroll
+test/home_quick_play_test.dart: wide Home Mornye on a tablet keeps its own shelves
+test/home_search_narrow_layout_test.dart: Search results on a landscape phone Mornye paint the base layout
+test/home_search_narrow_layout_test.dart: Search results on a narrow desktop window Mornye paint the base layout
+test/home_search_narrow_layout_test.dart: Search results on a phone Mornye paint the base layout
+test/home_search_narrow_layout_test.dart: Search results on a portrait tablet Mornye paint the base layout
+test/home_shelves_test.dart: a list of the record keeps its songs in the Library, in order (Local Library on)
+test/lazy_tab_view_test.dart: a tab fade uses one opacity layer in either direction
+test/library_album_scroll_test.dart: long album builds discs and related songs near the viewport (downloaded=false, Mornye=true)
+test/library_album_scroll_test.dart: long album builds discs and related songs near the viewport (downloaded=true, Mornye=true)
+test/library_search_results_test.dart: long-press selects songs for Library batch actions (true)
+test/library_search_results_test.dart: wide Library search offers covers, songs included (true)
 test/link_file_lyrics_test.dart: concurrent lyric reads are bounded and disposal drops late replies
 test/link_metadata_update_page_test.dart: Material: the update rises in and sinks out
 test/listening_rewind_story_test.dart: Share summary card shares mornye_rewind_card.png at Size(1080.0, 1920.0)
 test/listening_rewind_story_test.dart: Share this slide shares mornye_rewind.png at Size(412.0, 892.0)
 test/listening_rewind_story_test.dart: a failed card share says so inside the sheet
+test/listening_rewind_story_test.dart: a summary PNG waits for the actual song and artist cover
+test/local_album_refresh_test.dart: an open local album shows a song deleted or renamed elsewhere
+test/local_library_lazy_loading_test.dart: playlist download confirms one grouped enqueue (Mornye: false)
 test/music_player_runtime_test.dart: Android claims media buttons only after gaining focus
-test/music_player_runtime_test.dart: timed sleep timer softens, pauses, and gives the volume back for the next play
 test/network_menu_flow_test.dart: songs of a server are saved in the menu they are chosen in
-test/network_storage_screen_test.dart: the upload stays reachable here (Mornye: false)
 test/network_upload_actions_test.dart: a closed progress sheet leads back to it (false)
+test/queue_download_item_menu_test.dart: the desktop library menu adds album and copy to one song row
+test/repo_multi_source_ui_test.dart: Material store page moves an installed extension to another repository
+test/settings_places_test.dart: the settings pictures rest while the profile owns the photo
+test/sheet_handle_bend_test.dart: a sheet moves without painting its contents again
+test/sliver_layout_info_builder_test.dart: immersive album toolbar and back button persist while scrolling
 test/staggered_list_phone_test.dart: refilling the card cache leaves hidden rows still (late rows: false)
+test/track_metadata_sidecar_export_test.dart: imported file exports JPG and LRC: (cached: false, desktop: true, mornye: false, saf: false)

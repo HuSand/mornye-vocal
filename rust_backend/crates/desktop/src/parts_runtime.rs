@@ -150,7 +150,7 @@ impl PartsRunner for Session {
         ran != 0
     }
 
-    fn close(&self) {
+    fn finish(&self) {
         let mut handle = self.handle.lock().unwrap_or_else(PoisonError::into_inner);
         let handle = std::mem::replace(&mut handle.0, std::ptr::null_mut());
         // SAFETY: the handle is used only once here; null is allowed.
@@ -160,6 +160,6 @@ impl PartsRunner for Session {
 
 impl Drop for Session {
     fn drop(&mut self) {
-        self.close();
+        self.finish();
     }
 }

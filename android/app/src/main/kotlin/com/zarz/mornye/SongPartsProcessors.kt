@@ -82,7 +82,7 @@ internal class SongPartsProcessors(private val freeMemory: () -> Long) : PartsRu
             }
         }
 
-        override fun close() = quietly(Unit) { session.close() }
+        override fun finish() = quietly(Unit) { session.close() }
     }
 
     private inline fun <T> quietly(otherwise: T, block: () -> T): T = try {

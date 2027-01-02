@@ -21,7 +21,7 @@ pub trait PartsRunner: Send + Sync {
     fn run(&self, spectrum: u64, sound: u64, spectrum_out: u64, sound_out: u64) -> bool;
 
     /// Frees its memory. Nothing is run after this.
-    fn close(&self);
+    fn finish(&self);
 }
 
 /// A processor the network can be opened on.
@@ -81,7 +81,7 @@ impl Runner for Opened {
 
 impl Drop for Opened {
     fn drop(&mut self) {
-        self.0.close();
+        self.0.finish();
     }
 }
 
@@ -442,7 +442,7 @@ mod tests {
                 .iter()
                 .all(|at| *at != 0)
         }
-        fn close(&self) {
+        fn finish(&self) {
             self.0.fetch_add(1, Ordering::Relaxed);
         }
     }

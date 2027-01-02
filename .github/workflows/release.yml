@@ -193,7 +193,7 @@ jobs:
       - name: Pack the app
         run: |
           set -euo pipefail
-          for file in mornye.exe mornye_vocals.dll libmpv-2.dll data/app.so; do
+          for file in mornye.exe mornye_vocals.dll mornye_parts.dll libmpv-2.dll data/app.so; do
             test -f "$FOLDER/$file" || { echo "::error title=Windows app::$file is missing"; exit 1; }
           done
           cp LICENSE "$FOLDER/"

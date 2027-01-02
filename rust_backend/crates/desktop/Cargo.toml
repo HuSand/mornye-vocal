@@ -28,12 +28,16 @@ tokio.workspace = true
 url.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { workspace = true, features = ["Win32_System_Power"] }
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_LibraryLoader",
+    "Win32_System_Power",
+] }
 
 [dev-dependencies]
 tempfile.workspace = true
 
-# The workspace denies unsafe code; only the `ffi` module allows it, for the
-# raw pointers of the C ABI boundary.
+# The workspace denies unsafe code; only the modules that talk to C allow it,
+# such as `ffi` for the raw pointers of the C ABI boundary.
 [lints]
 workspace = true

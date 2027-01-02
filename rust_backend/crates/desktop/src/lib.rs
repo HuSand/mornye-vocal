@@ -20,6 +20,9 @@ mod ffmpeg;
 mod keep_awake;
 mod link;
 mod local_player;
+#[cfg(windows)]
+#[allow(unsafe_code)]
+mod parts_runtime;
 mod paths;
 mod pool;
 mod runtime;

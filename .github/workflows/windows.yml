@@ -123,7 +123,9 @@ jobs:
         run: |
           $bundle = 'build\windows\x64\runner\Release'
           ./scripts/check_windows_bundle.ps1 -BundleDir $bundle -Arch x64
-          if (-not (Test-Path "$bundle\mornye_vocals.dll")) { throw 'mornye_vocals.dll is missing' }
+          foreach ($library in 'mornye_vocals.dll', 'mornye_parts.dll') {
+            if (-not (Test-Path "$bundle\$library")) { throw "$library is missing" }
+          }
 
       - name: Upload app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

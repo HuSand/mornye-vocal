@@ -95,6 +95,8 @@ pub(crate) fn init(callback: Option<MornyeCallback>, config: &[u8]) {
         Config::parse(b"{}").expect("default configuration")
     });
     crash_log::install(&config.app_support_dir);
+    #[cfg(windows)]
+    mornye_mobile::set_parts_runtime(std::sync::Arc::new(crate::parts_runtime::WindowsMl));
     let _ = RUNTIME.get_or_init(|| Runtime {
         backend: Backend::new(&config),
         config,

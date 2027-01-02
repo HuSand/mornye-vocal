@@ -158,6 +158,12 @@ add_dependencies(${BINARY_NAME} mornye_vocals)
 install(TARGETS mornye_vocals RUNTIME DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
   COMPONENT Runtime)
 
+# Takes songs apart on the graphics card or the NPU. The Rust backend loads it.
+add_subdirectory(parts)
+add_dependencies(${BINARY_NAME} mornye_parts)
+install(TARGETS mornye_parts RUNTIME DESTINATION "${INSTALL_BUNDLE_LIB_DIR}"
+  COMPONENT Runtime)
+
 # mornye.exe and mornye_desktop.dll link the Visual C++ runtime dynamically.
 # Deploy it app-local, next to them, so the installer and the portable zip run
 # on PCs without the Visual C++ Redistributable.

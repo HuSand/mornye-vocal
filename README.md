@@ -11,6 +11,7 @@
 </p>
 
 <p align="center">
+  <a href="#what-is-different">What is different</a> ·
   <a href="#song-mixer">Song mixer</a> ·
   <a href="#install">Install</a> ·
   <a href="#development">Development</a> ·
@@ -24,6 +25,23 @@ Mornye Vocal is an unofficial, modified version of [Mornye](https://github.com/m
   <source media="(prefers-color-scheme: dark)" srcset="assets/readme/showcase-dark.png">
   <img src="assets/readme/showcase-light.png" width="100%" alt="Mornye screens: Library, Now Playing, Lyrics and Equalizer">
 </picture>
+
+## What is different
+
+Compared with the official Mornye 5.6.7:
+
+| | Official Mornye | Mornye Vocal | What you notice |
+|---|---|---|---|
+| Song mixer runs on | CPU | NPU, GPU or CPU | The CPU stays free. On a Windows laptop with an Intel Arc 140V songs are taken apart 4 times as fast |
+| Choice of the processor | None | Auto, NPU, GPU or CPU, in the settings | You decide between speed, heat and battery |
+| Slow devices | The mixer is refused when the device takes songs apart at less than 1.7 times the speed they play | Never refused for its speed | It can be tried on any phone, tablet or PC with about 6 GB of memory |
+| Check before use | Not needed | Every NPU and GPU is compared with the CPU first | A processor that sounds wrong is never used |
+| Backup with a download history | On Android, restoring stops with an error | Can be restored | Moving to another phone works |
+| Downloads | Android, iOS, Windows, macOS and Linux | 64-bit Android and 64-bit Windows only | On another device, use the official app |
+| App id and data | Its own | Its own | Both apps can be installed side by side |
+| Updates | Inside the app | From [Releases](https://github.com/HuSand/mornye-vocal/releases) | You install new versions yourself |
+
+Everything else, such as the look, the lyrics and the players, is the official app.
 
 ## Song mixer
 
@@ -40,8 +58,9 @@ What this version adds is the speed. The official app works the parts out on the
 | CPU | All, when nothing else is faster | 1.5 s on the same computer |
 
 - **Offline.** The model (84 MB) is downloaded once. After that, songs are taken apart on the device and never sent anywhere.
-- **Nothing to set.** The app picks the processor itself and remembers it. An NPU first prepares the model for itself, which takes about 20 seconds, once.
-- **Only on fast devices.** Like the official app, it offers the model only where the device is fast enough and has the memory for it.
+- **Nothing you have to set.** The app picks the processor itself and remembers it. An NPU first prepares the model for itself, which takes about 20 seconds, once.
+- **Your choice, if you want one.** In the settings of the mixer, *Processor* offers Auto, NPU, GPU and CPU. It also works while a song plays. When the device cannot use your choice, the CPU does the work.
+- **No speed limit.** The official app refuses devices that are not fast enough. This one lets you try. On a device slower than the song itself, the song plays whole. It still needs about 6 GB of memory, or the system closes the app.
 
 ## Install
 

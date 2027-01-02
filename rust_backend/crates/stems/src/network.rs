@@ -19,26 +19,28 @@ pub const SEGMENT: usize = 343_980;
 /// Drums, bass, everything else, vocals.
 pub const SOURCES: usize = 4;
 
-const FRAMES: usize = SEGMENT.div_ceil(fourier::HOP);
+pub const FRAMES: usize = SEGMENT.div_ceil(fourier::HOP);
 /// Real and imaginary parts of the left and the right channel.
-const PARTS: usize = 4;
-const LAYERS: usize = 4;
-const CHANNELS: [usize; LAYERS] = [48, 96, 192, 384];
+pub const PARTS: usize = 4;
+pub const LAYERS: usize = 4;
+pub const CHANNELS: [usize; LAYERS] = [48, 96, 192, 384];
 /// Rows of the spectrum left where the branches meet.
-const LOW_ROWS: usize = BINS >> (2 * LAYERS);
+pub const LOW_ROWS: usize = BINS >> (2 * LAYERS);
 /// Samples of the sound in one block.
 const BLOCK: usize = 192;
 /// Channels of the transformer.
-const WIDTH: usize = 512;
-const HIDDEN: usize = 4 * WIDTH;
-const HEADS: usize = 8;
-const HEAD: usize = WIDTH / HEADS;
-const DEPTH: usize = 5;
+pub const WIDTH: usize = 512;
+pub const HIDDEN: usize = 4 * WIDTH;
+pub const HEADS: usize = 8;
+pub const HEAD: usize = WIDTH / HEADS;
+pub const DEPTH: usize = 5;
 /// Tokens a thread takes at a time.
 const TOKENS: usize = 64;
-const KERNEL: usize = 8;
-const STRIDE: usize = 4;
-const PAD: usize = KERNEL / 4;
+pub const KERNEL: usize = 8;
+pub const STRIDE: usize = 4;
+pub const PAD: usize = KERNEL / 4;
+/// How much a row of the spectrum hears of its height.
+pub const PITCH: f32 = 10.0 * 0.2;
 
 /// Blocks of `[channel][length]`: the rows of the spectrum, or the stretches
 /// of the sound, whose last one is filled up with zeros.
@@ -782,6 +784,41 @@ fn add_place(token: &mut [f32], place: usize) {
     }
 }
 
+/// The tokens of the spectrum go frame by frame.
+fn add_spectrum_place(token: &mut [f32], at: usize) {
+    let (frame, row) = token.split_at_mut(WIDTH / 2);
+    add_place(frame, at / LOW_ROWS);
+    add_place(row, at % LOW_ROWS);
+}
+
+fn add_sound_place(token: &mut [f32], at: usize) {
+    let half = WIDTH / 2;
+    for wave in 0..half {
+        let pace = 10_000f64.powf(wave as f64 / (half - 1) as f64);
+        let (sin, cos) = (at as f64 / pace).sin_cos();
+        token[wave] += cos as f32;
+        token[half + wave] += sin as f32;
+    }
+}
+
+/// What is added to every token of the spectrum, `[token][channel]`.
+pub fn spectrum_places() -> Vec<f32> {
+    places(FRAMES * LOW_ROWS, add_spectrum_place)
+}
+
+/// The same for a sound of `count` tokens.
+pub fn sound_places(count: usize) -> Vec<f32> {
+    places(count, add_sound_place)
+}
+
+fn places(count: usize, add: fn(&mut [f32], usize)) -> Vec<f32> {
+    let mut places = vec![0.0; count * WIDTH];
+    for (at, token) in places.chunks_exact_mut(WIDTH).enumerate() {
+        add(token, at);
+    }
+    places
+}
+
 pub struct Network {
     weights: Weights,
 }
@@ -892,7 +929,6 @@ impl Network {
 
     /// Tells every row of the spectrum how high it lies.
     fn add_pitch(&self, rows: &mut Blocks) {
-        const SCALE: f32 = 10.0 * 0.2;
         let table = self.weights.get("freq_emb.embedding.weight");
         for (row, table) in rows
             .data
@@ -900,7 +936,7 @@ impl Network {
             .zip(table.as_chunks::<{ CHANNELS[0] }>().0)
         {
             for (line, add) in row.chunks_exact_mut(rows.length).zip(table) {
-                line.iter_mut().for_each(|value| *value += add * SCALE);
+                line.iter_mut().for_each(|value| *value += add * PITCH);
             }
         }
     }
@@ -940,9 +976,7 @@ impl Network {
                 out.copy_from_slice(normalized(made, &norm, &mut spare.input));
                 for (token, out) in out.as_chunks_mut::<WIDTH>().0.iter_mut().enumerate() {
                     let at = index * TOKENS + token;
-                    let (frame, row) = out.split_at_mut(WIDTH / 2);
-                    add_place(frame, at / LOW_ROWS);
-                    add_place(row, at % LOW_ROWS);
+                    add_spectrum_place(out, at);
                 }
             },
         );
@@ -966,14 +1000,7 @@ impl Network {
                 up.run_tokens(input, made, &mut spare.packs);
                 out.copy_from_slice(normalized(made, &norm, &mut spare.input));
                 for (token, out) in out.as_chunks_mut::<WIDTH>().0.iter_mut().enumerate() {
-                    let place = (index * TOKENS + token) as f64;
-                    let half = WIDTH / 2;
-                    for wave in 0..half {
-                        let pace = 10_000f64.powf(wave as f64 / (half - 1) as f64);
-                        let (sin, cos) = (place / pace).sin_cos();
-                        out[wave] += cos as f32;
-                        out[half + wave] += sin as f32;
-                    }
+                    add_sound_place(out, index * TOKENS + token);
                 }
             },
         );
@@ -1055,13 +1082,13 @@ fn clone(blocks: &Blocks) -> Blocks {
 
 /// How loud a segment is, so quiet and loud songs look alike to the network.
 #[derive(Clone, Copy)]
-struct Level {
+pub struct Level {
     mean: f32,
     spread: f32,
 }
 
 impl Level {
-    fn of(parts: &[&[f32]]) -> Self {
+    pub fn of(parts: &[&[f32]]) -> Self {
         let mut stats = Stats::default();
         for chunk in parts.iter().flat_map(|part| part.chunks(4096)) {
             stats.add(chunk);
@@ -1072,17 +1099,17 @@ impl Level {
         }
     }
 
-    fn even(self, value: f32) -> f32 {
+    pub fn even(self, value: f32) -> f32 {
         (value - self.mean) / (1e-5 + self.spread)
     }
 
-    fn back(self, value: f32) -> f32 {
+    pub fn back(self, value: f32) -> f32 {
         value * self.spread + self.mean
     }
 }
 
 /// Checks every shape the network reads, so nothing is out of place later.
-fn check(weights: &Weights) -> Result<(), ModelError> {
+pub fn check(weights: &Weights) -> Result<(), ModelError> {
     let expect = |name: String, shape: &[usize]| weights.expect(&name, shape);
     let layer = |name: String, shape: &[usize], outputs: usize| {
         expect(format!("{name}.weight"), shape)?;

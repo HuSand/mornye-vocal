@@ -1,18 +1,25 @@
 //! Takes a song apart into drums, bass, vocals and everything else, on the
 //! device. The model is Hybrid Transformer Demucs (HTDemucs), which people
-//! download; this crate runs it without a machine learning runtime.
+//! download; this crate runs it without a machine learning runtime, or hands the
+//! middle of the work to one that reaches the graphics or neural processor.
 
+mod accelerate;
 mod fourier;
 mod kernel;
 mod math;
 mod network;
+mod onnx;
 mod pool;
 mod resample;
 mod stream;
 mod weights;
 
+pub use accelerate::{
+    Accelerated, Runner, Runners, SOUND_OUT_SIZE, SOUND_SIZE, SPECTRUM_OUT_SIZE, SPECTRUM_SIZE,
+};
 pub use kernel::is_supported;
 pub use network::{SEGMENT, SOURCES};
+pub use onnx::{Precision, write as write_graph};
 pub use stream::{PARTS, Piece, Stream, TakeApart};
 pub use weights::ModelError;
 

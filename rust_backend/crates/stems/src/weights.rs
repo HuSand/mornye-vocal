@@ -85,13 +85,22 @@ impl Weights {
     }
 
     pub fn get(&self, name: &str) -> Vec<f32> {
-        let entry = &self.entries[name];
-        self.data[entry.bytes.clone()]
-            .as_chunks::<2>()
-            .0
-            .iter()
-            .map(|half| widen(u16::from_le_bytes(*half)))
-            .collect()
+        self.numbers(self.place(name)).collect()
+    }
+
+    /// Where the numbers of a tensor lie, for [Self::numbers] and
+    /// [Self::bytes].
+    pub fn place(&self, name: &str) -> Range<usize> {
+        self.entries[name].bytes.clone()
+    }
+
+    pub fn bytes(&self, place: Range<usize>) -> &[u8] {
+        &self.data[place]
+    }
+
+    pub fn numbers(&self, place: Range<usize>) -> impl Iterator<Item = f32> + '_ {
+        let halves = self.data[place].as_chunks::<2>().0.iter();
+        halves.map(|half| widen(u16::from_le_bytes(*half)))
     }
 }
 

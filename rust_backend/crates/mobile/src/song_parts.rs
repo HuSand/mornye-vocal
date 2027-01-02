@@ -1,6 +1,7 @@
 //! Drums, bass and vocals of the song that plays, for the players of every
 //! platform. A player reads the song ahead, hands it over and mixes what
 //! comes back into the sound at the same place.
+use crate::parts_runner;
 use mornye_stems::{ModelError, PARTS, RATE, SEGMENT, Separator, Stream, TakeApart};
 use serde_json::{Value, json};
 use std::path::Path;
@@ -19,7 +20,7 @@ pub enum SongPartsError {
 /// The model in use. It leaves the memory with the last song that needs it.
 static MODEL: Mutex<Option<(String, Weak<Separator>)>> = Mutex::new(None);
 
-fn separator(path: &str) -> Result<Arc<Separator>, ModelError> {
+pub(crate) fn separator(path: &str) -> Result<Arc<Separator>, ModelError> {
     let mut model = lock(&MODEL);
     if let Some((held, separator)) = &*model
         && held == path
@@ -33,13 +34,17 @@ fn separator(path: &str) -> Result<Arc<Separator>, ModelError> {
 }
 
 /// Leaves a quarter of the processor to the player and the screen.
-fn threads() -> usize {
+pub(crate) fn threads() -> usize {
     std::thread::available_parallelism().map_or(1, |all| (all.get() * 3 / 4).clamp(1, 6))
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(crate) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
+
+/// The speed a device with a neural or graphics processor is guessed to have
+/// at least. The model itself tells how fast it is.
+const WORTH_A_TRY: f64 = 3.0;
 
 /// One song from one place on.
 #[cfg_attr(feature = "uniffi", derive(uniffi::Object))]
@@ -53,8 +58,8 @@ impl SongParts {
     pub const VALUES: usize = PARTS * 2;
 
     pub fn start(model: &str, rate: u32) -> Result<Self, SongPartsError> {
-        let separator =
-            separator(model).map_err(|error| SongPartsError::Model(error.to_string()))?;
+        let separator = parts_runner::engine(model)
+            .map_err(|error| SongPartsError::Model(error.to_string()))?;
         Ok(Self {
             stream: Mutex::new(Stream::new(separator, rate)),
             stopped: AtomicBool::new(false),
@@ -132,9 +137,24 @@ impl SongParts {
 }
 
 /// Whether this device could take songs apart, and about how fast, without
-/// the model.
+/// the model. With another processor to try it is worth the download.
 pub(crate) fn guess() -> Value {
-    json!({"speed": mornye_stems::guess_speed(threads())})
+    let speed = mornye_stems::guess_speed(threads());
+    if parts_runner::has_processor() {
+        return json!({"speed": speed.unwrap_or(0.0).max(WORTH_A_TRY)});
+    }
+    json!({"speed": speed})
+}
+
+/// Noise, so no step of the network has it easier than with a song.
+pub(crate) fn noise() -> Vec<f32> {
+    let mut seed = 1u32;
+    (0..SEGMENT)
+        .map(|_| {
+            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            (seed >> 16) as f32 / 65_536.0 - 0.5
+        })
+        .collect()
 }
 
 /// How many seconds of a song this device takes apart in one second.
@@ -143,21 +163,21 @@ pub(crate) fn measure(request: &Value) -> Result<Value, String> {
         .as_str()
         .filter(|path| !path.is_empty())
         .ok_or("Missing model")?;
+    if let Some(speed) = parts_runner::measure(path) {
+        return Ok(json!({"speed": speed}));
+    }
     let separator = separator(path).map_err(|error| error.to_string())?;
-    // Noise, so no step of the network has it easier than with a song.
-    let mut seed = 1u32;
-    let sound: Vec<f32> = (0..SEGMENT)
-        .map(|_| {
-            seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
-            (seed >> 16) as f32 / 65_536.0 - 0.5
-        })
-        .collect();
+    let sound = noise();
     let clock = Instant::now();
     separator
         .take_apart(&sound, &sound, true, &AtomicBool::new(false))
         .map_err(|error| error.to_string())?;
-    let seconds = SEGMENT as f64 / f64::from(RATE);
-    Ok(json!({"speed": seconds / clock.elapsed().as_secs_f64().max(1e-3)}))
+    Ok(json!({"speed": speed(clock)}))
+}
+
+/// Seconds of a song in one second, when a segment took since `clock`.
+pub(crate) fn speed(clock: Instant) -> f64 {
+    SEGMENT as f64 / f64::from(RATE) / clock.elapsed().as_secs_f64().max(1e-3)
 }
 
 #[cfg(test)]

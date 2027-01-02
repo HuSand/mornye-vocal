@@ -173,6 +173,19 @@ class SongPartsBench {
     return false;
   }
 
+  /// Runs the model on this processor from now on: `auto`, `npu`, `gpu` or
+  /// `cpu`. A song that plays goes on with it from its next piece.
+  Future<void> choose(String processor) async {
+    try {
+      await _jobs.run('song-parts-processor', {
+        'operation': 'choose_song_parts_processor',
+        'processor': processor,
+      });
+    } catch (error) {
+      _log.w('Could not choose the processor: $error');
+    }
+  }
+
   Future<double> _guessSpeed() async => _speedOf(
     await _jobs.run('song-parts-guess', {'operation': 'guess_song_parts'}),
   );

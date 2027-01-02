@@ -45,10 +45,53 @@ pub enum PartsGraph {
 #[derive(Clone, Debug)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct PartsProcessor {
-    /// With everything that calls for a new test when it changes, such as
-    /// the version of its driver.
+    /// Starts with `NPU` or `GPU` and has everything that calls for a new
+    /// test when it changes, such as the version of its driver.
     pub name: String,
     pub graph: PartsGraph,
+}
+
+/// What the listener wants songs to be taken apart on.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) enum Choice {
+    /// The first processor that is right and faster than the main one.
+    #[default]
+    Best,
+    Neural,
+    Graphics,
+    /// The main processor alone.
+    Main,
+}
+
+impl Choice {
+    pub(crate) fn of(name: &str) -> Option<Self> {
+        Some(match name {
+            "auto" => Self::Best,
+            "npu" => Self::Neural,
+            "gpu" => Self::Graphics,
+            "cpu" => Self::Main,
+            _ => return None,
+        })
+    }
+
+    fn allows(self, processor: &str) -> bool {
+        match self {
+            Self::Best => true,
+            Self::Neural => processor.starts_with("NPU"),
+            Self::Graphics => processor.starts_with("GPU"),
+            Self::Main => false,
+        }
+    }
+
+    /// Whether a processor is good enough. One that was asked for may be
+    /// slower than the main one, which it leaves free.
+    fn passes(self, trial: Trial, main: Trial) -> bool {
+        let least = match self {
+            Self::Best => FAST.max(main.speed),
+            _ => FAST,
+        };
+        trial.likeness >= LIKE && trial.speed >= least
+    }
 }
 
 /// The machine learning runtime of the platform.
@@ -76,6 +119,8 @@ const LINGER: Duration = Duration::from_secs(20);
 const STRIKES: u32 = 3;
 /// How often a processor may fail before songs stop asking for one.
 const FAILURES: u32 = 3;
+/// How long a new choice waits for the processor before it to let go.
+const PARTING: Duration = Duration::from_secs(5);
 
 struct Opened {
     runner: Arc<dyn PartsRunner>,
@@ -199,8 +244,11 @@ impl Trials {
 #[derive(Default)]
 struct State {
     runtime: Option<Arc<dyn PartsRuntime>>,
+    choice: Choice,
     runner: Option<Arc<dyn Runner>>,
     opening: bool,
+    /// The model of the last song.
+    model: String,
     songs: usize,
     /// Counts the songs that came, so a wait for the last one sees new ones.
     came: u64,
@@ -224,27 +272,74 @@ impl Desk {
         let mut state = lock(&self.state);
         state.songs += 1;
         state.came += 1;
-        if state.runtime.is_some()
-            && state.runner.is_none()
-            && !state.opening
-            && state.failures < FAILURES
-        {
-            state.opening = true;
-            let (desk, path) = (Arc::clone(self), model.to_owned());
-            std::thread::spawn(move || {
-                let _done = Done(&desk);
-                let runner = desk.best(&path).map(|(runner, _)| runner);
-                let mut state = lock(&desk.state);
-                if state.songs > 0 {
-                    state.runner = runner;
-                }
-            });
-        }
+        model.clone_into(&mut state.model);
+        self.open(&mut state);
         drop(state);
         Song {
             desk: Arc::clone(self),
             model: model.to_owned(),
         }
+    }
+
+    /// Opens a processor for the songs, unless there is one or none to open.
+    fn open(self: &Arc<Self>, state: &mut State) {
+        if state.runtime.is_none()
+            || state.runner.is_some()
+            || state.opening
+            || state.songs == 0
+            || state.failures >= FAILURES
+            || state.choice == Choice::Main
+        {
+            return;
+        }
+        state.opening = true;
+        let desk = Arc::clone(self);
+        std::thread::spawn(move || {
+            let _done = Done(&desk);
+            loop {
+                let (choice, model) = {
+                    let state = lock(&desk.state);
+                    (state.choice, state.model.clone())
+                };
+                let runner = desk.best(&model, choice).map(|(runner, _)| runner);
+                let mut state = lock(&desk.state);
+                if state.choice == choice {
+                    if state.songs > 0 {
+                        state.runner = runner;
+                    }
+                    state.opening = false;
+                    return;
+                }
+                // Chosen anew meanwhile. Closing takes a moment: not under
+                // the lock.
+                drop(state);
+                drop(runner);
+            }
+        });
+    }
+
+    /// Songs go on with the processor of this choice from their next piece
+    /// on, and with the main one until it is open.
+    fn choose(self: &Arc<Self>, choice: Choice) {
+        let before = {
+            let mut state = lock(&self.state);
+            if state.choice == choice {
+                return;
+            }
+            state.choice = choice;
+            state.failures = 0;
+            state.runner.take()
+        };
+        if let Some(runner) = before {
+            // A piece may still be on it, and both at once need much memory.
+            let held = Arc::downgrade(&runner);
+            drop(runner);
+            let clock = Instant::now();
+            while held.strong_count() > 0 && clock.elapsed() < PARTING {
+                std::thread::sleep(Duration::from_millis(50));
+            }
+        }
+        self.open(&mut lock(&self.state));
     }
 
     /// Waits for a runner on its way when the main processor is too slow.
@@ -260,16 +355,20 @@ impl Desk {
         );
     }
 
-    /// The first processor that is fast and right, opened, and its speed.
-    fn best(&self, model: &str) -> Option<(Arc<dyn Runner>, f64)> {
+    /// The first processor of this choice that is fast and right, opened, and
+    /// its speed.
+    fn best(&self, model: &str, choice: Choice) -> Option<(Arc<dyn Runner>, f64)> {
         let _work = lock(&self.work);
         let runtime = lock(&self.state).runtime.clone()?;
         let mut trials = Trials::read(model);
         for processor in runtime.processors() {
+            if !choice.allows(&processor.name) {
+                continue;
+            }
             let name = processor.name.replace(['\t', '\n', '\r'], " ");
             let before = trials.of(&name);
             let main = trials.of(Trials::MAIN);
-            if before.strikes >= STRIKES || (before.done && !Self::passes(before, main)) {
+            if before.strikes >= STRIKES || (before.done && !choice.passes(before, main)) {
                 continue;
             }
             let Ok(graph) = write_graph(model, processor.graph) else {
@@ -307,16 +406,12 @@ impl Desk {
                 },
             );
             if let Some(runner) = runner
-                && Self::passes(after, trials.of(Trials::MAIN))
+                && choice.passes(after, trials.of(Trials::MAIN))
             {
                 return Some((runner, after.speed));
             }
         }
         None
-    }
-
-    fn passes(trial: Trial, main: Trial) -> bool {
-        trial.likeness >= LIKE && trial.speed >= FAST.max(main.speed)
     }
 }
 
@@ -325,7 +420,9 @@ struct Done<'a>(&'a Desk);
 
 impl Drop for Done<'_> {
     fn drop(&mut self) {
-        lock(&self.0.state).opening = false;
+        if std::thread::panicking() {
+            lock(&self.0.state).opening = false;
+        }
         self.0.changed.notify_all();
     }
 }
@@ -477,9 +574,15 @@ pub(crate) fn has_processor() -> bool {
 }
 
 /// Tries the processors of this device with the model at `path`. Seconds of
-/// a song in one second, or None when only the main one is left.
+/// a song in one second, or None when only the main one is left. What the
+/// listener chose does not matter: it says nothing about the device.
 pub(crate) fn measure(path: &str) -> Option<f64> {
-    DESK.best(path).map(|(_, speed)| speed)
+    DESK.best(path, Choice::Best).map(|(_, speed)| speed)
+}
+
+/// Takes songs apart on what the listener chose from now on.
+pub(crate) fn choose(choice: Choice) {
+    DESK.choose(choice);
 }
 
 /// Brings the machine learning runtime of the platform.
@@ -514,7 +617,7 @@ mod tests {
 
     impl PartsRuntime for Fake {
         fn processors(&self) -> Vec<PartsProcessor> {
-            [("npu", PartsGraph::Stages), ("gpu", PartsGraph::Half)]
+            [("NPU", PartsGraph::Stages), ("GPU", PartsGraph::Half)]
                 .map(|(name, graph)| PartsProcessor {
                     name: name.into(),
                     graph,
@@ -523,7 +626,7 @@ mod tests {
         }
         fn open(&self, processor: PartsProcessor, _: String) -> Option<Arc<dyn PartsRunner>> {
             self.opened.fetch_add(1, Ordering::Relaxed);
-            (processor.name == "gpu")
+            (processor.name == "GPU")
                 .then(|| Arc::new(FakeRunner(Arc::clone(&self.closed))) as Arc<dyn PartsRunner>)
         }
     }
@@ -559,17 +662,75 @@ mod tests {
 
     #[test]
     fn a_processor_that_passed_is_opened_for_a_song_and_let_go_when_it_fails() {
-        let known = [("main", trial(0.5, 0.0)), ("gpu", trial(8.0, 60.0))];
+        let known = [("main", trial(0.5, 0.0)), ("GPU", trial(8.0, 60.0))];
         let (desk, fake, model) = desk("song", &known);
         let song = desk.song(&model);
         // The main processor is too slow here, so this waits.
         desk.wait(&model);
         let runner = song.current().expect("opened");
-        assert_eq!(Trials::read(&model).of("npu"), trial(0.0, 0.0));
+        assert_eq!(Trials::read(&model).of("NPU"), trial(0.0, 0.0));
         song.refuse(&runner);
         assert!(song.current().is_none());
         drop(runner);
         assert_eq!(fake.closed.load(Ordering::Relaxed), 1);
+    }
+
+    /// Waits for what opens in the background.
+    fn settle(desk: &Desk) {
+        drop(
+            desk.changed
+                .wait_timeout_while(lock(&desk.state), PATIENCE, |state| state.opening)
+                .expect("no panic"),
+        );
+    }
+
+    #[test]
+    fn songs_follow_a_new_choice() {
+        // Slower than the main processor: only for those who ask for it.
+        let known = [("main", trial(9.0, 0.0)), ("GPU", trial(3.0, 60.0))];
+        let (desk, fake, model) = desk("choice", &known);
+        let opened = || fake.opened.load(Ordering::Relaxed);
+        let song = desk.song(&model);
+        settle(&desk);
+        assert!(song.current().is_none());
+        // The NPU was tried, and does not open.
+        assert_eq!(opened(), 1);
+
+        desk.choose(Choice::Graphics);
+        settle(&desk);
+        assert!(song.current().is_some());
+        assert_eq!(opened(), 2);
+        desk.choose(Choice::Graphics);
+        assert_eq!(opened(), 2);
+
+        for choice in [Choice::Main, Choice::Neural] {
+            desk.choose(choice);
+            settle(&desk);
+            assert!(song.current().is_none());
+            assert_eq!(fake.closed.load(Ordering::Relaxed), 1);
+            assert_eq!(opened(), 2);
+        }
+
+        // Nothing opens without a song.
+        drop(song);
+        desk.choose(Choice::Graphics);
+        settle(&desk);
+        assert_eq!(opened(), 2);
+    }
+
+    #[test]
+    fn a_choice_has_a_name() {
+        let names = ["auto", "npu", "gpu", "cpu", "tpu"];
+        assert_eq!(
+            names.map(Choice::of),
+            [
+                Some(Choice::Best),
+                Some(Choice::Neural),
+                Some(Choice::Graphics),
+                Some(Choice::Main),
+                None
+            ]
+        );
     }
 
     #[test]
@@ -586,9 +747,9 @@ mod tests {
                 },
             ),
         ] {
-            let known = [("main", main), ("npu", trial(0.0, 0.0)), ("gpu", gpu)];
+            let known = [("main", main), ("NPU", trial(0.0, 0.0)), ("GPU", gpu)];
             let (desk, fake, model) = desk("passes", &known);
-            assert!(desk.best(&model).is_none());
+            assert!(desk.best(&model, Choice::Best).is_none());
             assert_eq!(fake.opened.load(Ordering::Relaxed), 0);
         }
     }
@@ -596,10 +757,10 @@ mod tests {
     #[test]
     fn a_runner_that_cannot_be_compared_does_not_pass() {
         let (desk, fake, model) = desk("compared", &[]);
-        assert!(desk.best(&model).is_none());
+        assert!(desk.best(&model, Choice::Best).is_none());
         assert_eq!(fake.opened.load(Ordering::Relaxed), 2);
         assert_eq!(fake.closed.load(Ordering::Relaxed), 1);
-        assert!(desk.best(&model).is_none());
+        assert!(desk.best(&model, Choice::Best).is_none());
         assert_eq!(fake.opened.load(Ordering::Relaxed), 2);
     }
 

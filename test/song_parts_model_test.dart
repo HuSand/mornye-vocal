@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mornye/models/settings.dart';
 import 'package:mornye/providers/settings_provider.dart';
 import 'package:mornye/providers/song_mixer_provider.dart';
 import 'package:mornye/providers/song_parts_model_provider.dart';
@@ -25,13 +26,15 @@ void main() {
     String? here,
     bool builtIn = false,
     bool fast = true,
+    AppSettings settings = const AppSettings(),
   }) async {
     SharedPreferences.setMockInitialValues({});
     store = FakeSongPartsStore(path: here);
     bench = FakeSongPartsBench(fast: fast);
     container = ProviderContainer(
       overrides: [
-        settingsProvider.overrideWith(FixedSettingsNotifier.new),
+        settingsProvider.overrideWith(() => FixedSettingsNotifier(settings)),
+        songPartsProcessorsProvider.overrideWithValue(true),
         songPartsModelStoreProvider.overrideWithValue(store),
         songPartsBenchProvider.overrideWithValue(bench),
         songPartsHttpClientProvider.overrideWithValue(ClosableClient.new),
@@ -78,6 +81,20 @@ void main() {
     expect(playbackSongPartsModel.value, '/model');
     expect(container.read(songMixerSplitProvider), isTrue);
     expect(store.downloads, 1);
+  });
+
+  test('the core hears of the processor, the last choice last', () async {
+    await prepare(
+      here: '/model',
+      settings: const AppSettings(songPartsProcessor: 'gpu'),
+    );
+    expect(bench.chosen, ['gpu']);
+    settings()
+      ..setSongPartsProcessor('cpu')
+      ..setSongPartsProcessor('npu');
+    await pumpEventQueue();
+    expect(bench.chosen, ['gpu', 'cpu', 'npu']);
+    expect(playbackSongPartsModel.value, '/model');
   });
 
   test('a download can be cancelled or fail, and be asked for again', () async {

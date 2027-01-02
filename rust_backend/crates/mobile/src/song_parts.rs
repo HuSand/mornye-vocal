@@ -146,6 +146,17 @@ pub(crate) fn guess() -> Value {
     json!({"speed": speed})
 }
 
+/// Takes songs apart on the `processor` of the request from now on: `auto`,
+/// `npu`, `gpu` or `cpu`.
+pub(crate) fn choose(request: &Value) -> Result<Value, String> {
+    let choice = request["processor"]
+        .as_str()
+        .and_then(parts_runner::Choice::of)
+        .ok_or("Unknown processor")?;
+    parts_runner::choose(choice);
+    Ok(json!({}))
+}
+
 /// Noise, so no step of the network has it easier than with a song.
 pub(crate) fn noise() -> Vec<f32> {
     let mut seed = 1u32;

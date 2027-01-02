@@ -196,6 +196,25 @@ class _SongMixerSettingsPageState extends ConsumerState<SongMixerSettingsPage> {
                     .setSongMixerModel(false),
               ),
             _modelRow(builtIn: builtIn, used: usesModel),
+            if (usesModel && ref.watch(songPartsProcessorsProvider))
+              SettingsSegmentedRow(
+                key: const ValueKey('song-parts-processor'),
+                icon: Icons.memory,
+                title: l10n.songPartsProcessor,
+                description: l10n.songPartsProcessorHint,
+                labels: {
+                  'auto': l10n.songPartsProcessorAuto,
+                  'npu': 'NPU',
+                  'gpu': 'GPU',
+                  'cpu': 'CPU',
+                },
+                selected: ref.watch(
+                  settingsProvider.select((s) => s.songPartsProcessor),
+                ),
+                onChanged: ref
+                    .read(settingsProvider.notifier)
+                    .setSongPartsProcessor,
+              ),
           ],
         ),
       ),

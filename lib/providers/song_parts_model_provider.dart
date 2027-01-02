@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
@@ -23,6 +24,11 @@ final _builtIn = FutureProvider<bool>(
 /// Whether the system can tell the vocals from the music by itself.
 final songPartsBuiltInProvider = Provider<bool>(
   (ref) => ref.watch(_builtIn).value ?? false,
+);
+
+/// Whether the model can run on more than the main processor here.
+final songPartsProcessorsProvider = Provider<bool>(
+  (ref) => Platform.isAndroid || Platform.isWindows,
 );
 
 /// The model that tells the vocals, the drums, the bass and the rest apart.
@@ -67,6 +73,8 @@ class SongPartsModel extends Notifier<SongPartsModelState> {
   ({http.Client client, Future<bool> done})? _running;
   bool _cancelled = false;
   late Future<void> _ready;
+  String _processor = 'auto';
+  Future<void> _chosen = Future.value();
 
   SongPartsModelStore get _store => ref.read(songPartsModelStoreProvider);
 
@@ -77,9 +85,24 @@ class SongPartsModel extends Notifier<SongPartsModelState> {
       ..listen(settingsProvider.select((s) => s.songMixerModel), (_, _) {
         _use(state.path);
       })
-      ..listen(songPartsBuiltInProvider, (_, _) => _use(state.path));
+      ..listen(songPartsBuiltInProvider, (_, _) => _use(state.path))
+      ..listen(
+        settingsProvider.select((s) => s.songPartsProcessor),
+        (_, processor) => _choose(processor),
+        fireImmediately: true,
+      );
     _ready = _look();
     return const SongPartsModelState();
+  }
+
+  /// One choice after the other, so the last one counts.
+  void _choose(String processor) {
+    if (processor == _processor || !ref.read(songPartsProcessorsProvider)) {
+      return;
+    }
+    _processor = processor;
+    final bench = ref.read(songPartsBenchProvider);
+    _chosen = _chosen.then((_) => bench.choose(processor));
   }
 
   /// Completes once it is known whether the model is here or can be.

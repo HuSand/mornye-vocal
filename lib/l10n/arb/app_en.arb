@@ -23125,5 +23125,17 @@
   "wordTimingSample": "Every word, right when it is sung",
   "@wordTimingSample": {
     "description": "Sentence drawn in the picture, whose words light up one after another"
+  },
+  "songPartsProcessor": "Processor",
+  "@songPartsProcessor": {
+    "description": "Title of the choice between NPU, GPU and CPU for taking songs apart"
+  },
+  "songPartsProcessorAuto": "Auto",
+  "@songPartsProcessorAuto": {
+    "description": "Short choice beside NPU, GPU and CPU: the app picks the processor"
+  },
+  "songPartsProcessorHint": "Auto takes the first that is fast and sounds right: NPU, GPU, then CPU. If this device cannot use your choice, the CPU does the work.",
+  "@songPartsProcessorHint": {
+    "description": "Under the choice of the processor for taking songs apart"
   }
 }

@@ -53,6 +53,10 @@ class FakeSongPartsBench extends SongPartsBench {
   bool fast;
   bool passing;
   Completer<void>? trying;
+  final chosen = <String>[];
+
+  @override
+  Future<void> choose(String processor) async => chosen.add(processor);
 
   @override
   Future<bool> fits() async => fast;

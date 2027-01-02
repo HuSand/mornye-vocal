@@ -73,8 +73,10 @@ void main() {
     bool mornye = false,
     bool builtIn = true,
     bool fast = true,
+    bool processors = true,
     TextDirection direction = TextDirection.ltr,
     double textScale = 1,
+    String? here,
   }) async {
     debugDesktopPlatformOverride = form == MenuForm.computer;
     addTearDown(() => debugDesktopPlatformOverride = null);
@@ -82,13 +84,14 @@ void main() {
       ..physicalSize = form.size
       ..devicePixelRatio = 1;
     addTearDown(tester.view.reset);
-    store = FakeSongPartsStore();
+    store = FakeSongPartsStore(path: here);
     bench = FakeSongPartsBench(fast: fast);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           settingsProvider.overrideWith(FixedSettingsNotifier.new),
           songPartsBuiltInProvider.overrideWithValue(builtIn),
+          songPartsProcessorsProvider.overrideWithValue(processors),
           songPartsModelStoreProvider.overrideWithValue(store),
           songPartsBenchProvider.overrideWithValue(bench),
           songPartsHttpClientProvider.overrideWithValue(ClosableClient.new),
@@ -181,6 +184,53 @@ void main() {
     );
   }
 
+  final processor = find.byKey(const ValueKey('song-parts-processor'));
+
+  for (final mornye in [false, true]) {
+    for (final form in MenuForm.values) {
+      testWidgets('the model runs on the chosen processor on ${form.name} '
+          '(mornye: $mornye)', (tester) async {
+        final container = await show(
+          tester,
+          form: form,
+          mornye: mornye,
+          here: '/model',
+        );
+        expect(bench.chosen, isEmpty);
+        await tester.ensureVisible(processor);
+        await tester.pump();
+        for (final (label, id) in [
+          ('GPU', 'gpu'),
+          ('CPU', 'cpu'),
+          ('NPU', 'npu'),
+          ('Auto', 'auto'),
+        ]) {
+          await tester.tap(find.text(label).hitTestable());
+          await turn(tester);
+          expect(container.read(settingsProvider).songPartsProcessor, id);
+          expect(bench.chosen.last, id);
+        }
+        expect(bench.chosen, hasLength(4));
+        expect(playbackSongPartsModel.value, '/model');
+        expect(tester.takeException(), isNull);
+      });
+    }
+  }
+
+  testWidgets('there is no processor to choose without the model', (
+    tester,
+  ) async {
+    await show(tester);
+    expect(model, findsOneWidget);
+    expect(processor, findsNothing);
+  });
+
+  testWidgets('there is no processor to choose with only one', (tester) async {
+    await show(tester, here: '/model', processors: false);
+    expect(model, findsOneWidget);
+    expect(processor, findsNothing);
+  });
+
   testWidgets('a device too slow for the model has nothing to choose', (
     tester,
   ) async {
@@ -207,7 +257,18 @@ void main() {
   });
 
   testWidgets('large text from right to left fits on a phone', (tester) async {
-    await show(tester, direction: TextDirection.rtl, textScale: 2);
+    await show(
+      tester,
+      direction: TextDirection.rtl,
+      textScale: 2,
+      here: '/model',
+    );
+    await tester.scrollUntilVisible(
+      processor,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await turn(tester);
     expect(tester.takeException(), isNull);
   });
 }

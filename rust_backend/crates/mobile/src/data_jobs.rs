@@ -72,6 +72,7 @@ fn execute(
         "time_lyrics_words" => crate::native_word_timing::execute(request, check),
         "guess_song_parts" => Ok(crate::song_parts::guess()),
         "measure_song_parts" => crate::song_parts::measure(request),
+        "choose_song_parts_processor" => crate::song_parts::choose(request),
         "train_autoplay_taste" => crate::native_autoplay_taste::execute(request, check),
         "matches_network_upload" => crate::network_tags::matches_upload(request, check),
         "network_metadata" => {

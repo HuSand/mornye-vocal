@@ -510,6 +510,9 @@ class AppSettings {
 
   /// Sliders that run up and down in place of sideways.
   final bool songMixerUpright;
+
+  /// What the downloaded model runs on: `auto`, `npu`, `gpu` or `cpu`.
+  final String songPartsProcessor;
   final bool isFirstLaunch;
   final bool checkForUpdates;
   final String updateChannel;
@@ -953,6 +956,7 @@ class AppSettings {
     this.songMixerModel = true,
     this.songMixerSplit = true,
     this.songMixerUpright = false,
+    this.songPartsProcessor = 'auto',
     this.isFirstLaunch = true,
     this.checkForUpdates = true,
     this.updateChannel = 'stable',
@@ -1228,6 +1232,7 @@ class AppSettings {
     bool? songMixerModel,
     bool? songMixerSplit,
     bool? songMixerUpright,
+    String? songPartsProcessor,
     bool? isFirstLaunch,
     bool? checkForUpdates,
     String? updateChannel,
@@ -1487,6 +1492,7 @@ class AppSettings {
       songMixerModel: songMixerModel ?? this.songMixerModel,
       songMixerSplit: songMixerSplit ?? this.songMixerSplit,
       songMixerUpright: songMixerUpright ?? this.songMixerUpright,
+      songPartsProcessor: songPartsProcessor ?? this.songPartsProcessor,
       isFirstLaunch: isFirstLaunch ?? this.isFirstLaunch,
       checkForUpdates: checkForUpdates ?? this.checkForUpdates,
       updateChannel: updateChannel ?? this.updateChannel,

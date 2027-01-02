@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite/sqflite.dart';
+import 'package:mornye/services/sqlite_helpers.dart' show createPathKeyTable;
 import 'package:mornye/services/sqlite_native_snapshot.dart';
 
 import 'support/sqlite_process_database.dart';
@@ -102,6 +103,32 @@ void main() {
       }
     },
   );
+
+  test('a table without row ids is copied and published too', () async {
+    await createPathKeyTable(database, 'path_keys');
+    const keys = [
+      {'item_id': 'a', 'path_key': '/first.flac'},
+      {'item_id': 'b', 'path_key': '/second.flac'},
+    ];
+    for (final key in keys.reversed) {
+      await database.insert('path_keys', key);
+    }
+    final path = '${root.path}/path-keys.db';
+    await createNativeSqliteSnapshot(
+      database,
+      path,
+      tables: ['path_keys'],
+      version: 15,
+    );
+    await database.execute("INSERT INTO path_keys VALUES('c', '/later.flac')");
+    await replaceTablesFromNativeSnapshot(
+      database,
+      path,
+      tables: ['path_keys'],
+      deleteOrder: ['path_keys'],
+    );
+    expect(await database.query('path_keys', orderBy: 'item_id'), keys);
+  });
 
   test(
     'closed staging publishes atomically through live triggers and foreign keys',

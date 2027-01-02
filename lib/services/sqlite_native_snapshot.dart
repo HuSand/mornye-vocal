@@ -70,8 +70,11 @@ Future<void> createNativeSqliteSnapshot(
         if (copyRows) {
           final columns = await _columns(txn, table);
           await txn.execute(
-            'INSERT INTO $target.$name (rowid, $columns) '
-            'SELECT rowid, $columns FROM main.$name ORDER BY rowid',
+            _hasRowid(definition)
+                ? 'INSERT INTO $target.$name (rowid, $columns) '
+                      'SELECT rowid, $columns FROM main.$name ORDER BY rowid'
+                : 'INSERT INTO $target.$name ($columns) '
+                      'SELECT $columns FROM main.$name',
           );
         }
       }
@@ -81,6 +84,15 @@ Future<void> createNativeSqliteSnapshot(
     await detachNativeSqliteSnapshot(database, alias, path);
   }
 }
+
+final _withoutRowid = RegExp(
+  r'\bWITHOUT\s+ROWID\b[^)]*$',
+  caseSensitive: false,
+);
+
+/// Whether the table that [definition] creates numbers its rows. One made
+/// WITHOUT ROWID keeps them in the order of its primary key instead.
+bool _hasRowid(String definition) => !_withoutRowid.hasMatch(definition);
 
 Future<String> _columns(DatabaseExecutor db, String table) async {
   final columns = await db.rawQuery(
@@ -119,9 +131,19 @@ Future<bool> replaceTablesFromNativeSnapshot(
       for (final table in tables) {
         final name = _identifier(table);
         final columns = await _columns(txn, table);
+        final schema = await txn.rawQuery(
+          'SELECT sql FROM $source.sqlite_master WHERE type = ? AND name = ?',
+          ['table', table],
+        );
+        if (schema.length != 1 || schema.single['sql'] is! String) {
+          throw StateError('Missing application table $table');
+        }
+        final order = _hasRowid(schema.single['sql'] as String)
+            ? ' ORDER BY rowid'
+            : '';
         await txn.execute(
           'INSERT INTO main.$name ($columns) '
-          'SELECT $columns FROM $source.$name ORDER BY rowid',
+          'SELECT $columns FROM $source.$name$order',
         );
       }
     });

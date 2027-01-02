@@ -2,6 +2,17 @@
 
 What this build adds to the official Mornye. Each version here becomes the text of its [GitHub release](https://github.com/HuSand/mornye-vocal/releases). The changes of the official app are in [its own changelog](https://github.com/mornyeapp/Mornye/blob/main/CHANGELOG.md).
 
+## 5.6.7-vocal.1 - 2027-01-02
+
+### Added
+
+- **Everything from the official Mornye 5.6.7**, such as the mixer for vocals, drums, bass and the rest, lyrics word by word, and players and lock screens you put together yourself. [Full list](https://github.com/mornyeapp/Mornye/blob/v5.6.7/CHANGELOG.md).
+- **Two ways to change a song.** Our vocal separation runs on the NPU or GPU and splits a song into vocals and music. The official mixer splits it into four parts on the processor. Only one of them works at a time: the one you use last puts the other back to the whole song.
+
+### Fixed
+
+- Backups that hold a download history can be restored again. In the official 5.6.7 this stops with an error.
+
 ## 5.6.1-vocal.2 - 2026-12-31
 
 ### Added

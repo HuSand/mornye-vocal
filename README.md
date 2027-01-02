@@ -41,6 +41,7 @@ Mornye Vocal is an unofficial, modified version of [Mornye](https://github.com/m
 - **Offline.** The model is downloaded once. After that, songs are separated on the device and never sent anywhere.
 - **Two models.** The 60 MB one sounds better, the 30 MB one is for slower devices.
 - **A few seconds ahead.** The song keeps playing while the next part is prepared, so a change is heard shortly after you make it.
+- **Beside the official mixer.** *Vocals and instruments* from the official app sets four parts on the processor. Only one of the two changes a song at a time, the one you used last.
 
 | Processor | Devices | Time for about 5 s of song, 60 MB model |
 |---|---|---|

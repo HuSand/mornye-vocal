@@ -5,6 +5,7 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:mornye/services/ffmpeg_desktop.dart';
 import 'package:mornye/services/streaming/stream_relay.dart';
 import 'package:mornye/utils/logger.dart';
@@ -145,8 +146,21 @@ class DesktopVocals {
         Error.throwWithStackTrace(error, stack);
       });
 
+  /// A library that is missing or does not fit is an [ArgumentError] in
+  /// dart:ffi; callers expect the exception a failed channel gives.
+  static DesktopVocals _bind() {
+    try {
+      return DesktopVocals._(DynamicLibrary.open(_libraryName));
+    } on ArgumentError catch (error) {
+      throw PlatformException(
+        code: 'vocal_library_missing',
+        message: '${error.message}',
+      );
+    }
+  }
+
   static Future<DesktopVocals> _load() async {
-    final engine = DesktopVocals._(DynamicLibrary.open(_libraryName));
+    final engine = _bind();
     final support = await getApplicationSupportDirectory();
     final models = await Directory(
       p.join(support.path, 'vocal_separation'),
